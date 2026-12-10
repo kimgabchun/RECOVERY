@@ -942,7 +942,7 @@ D.intents.cover = { t: '엄폐물 뒤로 (중간·멀리 피해 −50%)', dmg: 0
 D.intents.burrow = { t: '타이어 속에 숨기 (받는 피해 −50% · 창은 끌어냄)', dmg: 0 }; D.intents.lunge = { t: '튀어 물기 (가까움·중간)', dmg: 6 };
 D.cancelable.push('runaway', 'aim');
 // C 사람 루팅 (v2.22.4부터 하루 보상 상한 없음 · 값은 eng_v2224h.js)
-D.hloot = { budget: 100, coin: { club: [5, 10], shooter: [8, 15] }, roll: [[40, 'cons'], [25, 'thr'], [20, 'arm'], [8, 'oldw'], [4, 'acc'], [3, 'bag']], cons: ['bandage', 'can', 'campfood'], thr: ['stone', 'bottle', 'firework'], oldw: { knife: 20, spear: 35, hammer: 45 }, bag: ['packF', 'slingF'], gang: 2 };
+D.hloot = { budget: 100, coin: { club: [5, 10], shooter: [8, 15] }, roll: [[40, 'cons'], [25, 'thr'], [20, 'arm'], [8, 'oldw'], [4, 'acc'], [3, 'bag']], cons: ['bandage', 'can', 'campfood'], thr: ['stone', 'bottle', 'firework'], oldw: { knife: 20, spear: 35, hammer: 45 }, bag: ['packF', 'slingF'], gang: 1 /* v2.36 폐차장 순찰 한도 2 → 1 (전체 밸런스 2단계) */, gangOther: 2 /* v2.36 정비소·옥상은 예전 한도 그대로 */ };
 // D 수리 퍼즐: 엔진 = 3×3 안내판 · 섞기 3 + 여유 3 · 달기 재료 구리선 2·회로판 1 · 3번 실패하면 맡기기가 시간 없이
 D.pz = { engine: { n: 3, k: 3, spare: 3, mats: { copper: 2, circuit: 1 } }, fails: 3 };
 D.partsAll = [['engine', '엔진', 1], ['tire', '타이어', 4], ['door', '문 (운전석·보조석·출입문)', 3], ['cbat', '자동차 배터리', 1], ['panel', '지붕 태양광 패널', 8]];
@@ -1094,11 +1094,11 @@ Object.assign(D.nodes, {
   L7B: { r: 'hwy', n: '주유소', x: 60, y: 310, danger: 1, loot: { bottle: 1, oil: 1, flashb: 0.3 }, hint: '병·기름 · 섬광탄' },
   L7C: { r: 'hwy', n: '편의점', x: 180, y: 320, danger: 1, loot: { can: 1, campfood: 1, bandage: 1 }, hint: '식량·의료 · 섬광탄' },
   L7D: { r: 'hwy', n: '푸드코트', x: 160, y: 250, danger: 2, loot: { can: 1, water: 1, tape: 1 }, hint: '식량·물·테이프' },
-  L7E: { r: 'hwy', n: '화물차 줄', x: 110, y: 170, danger: 2, loot: { pipe: 1, rope: 1, tarp: 1 }, hint: '파이프·밧줄·방수포' },
+  L7E: { r: 'hwy', n: '화물차 줄', x: 110, y: 170, danger: 2, loot: { pipe: 1, rope: 1, tarp: 1 }, hint: '파이프·밧줄·방수포 · 귀중품(확률)' /* v2.36 귀중품 지점 */ },
   L7F: { r: 'hwy', n: '견인 차고', x: 90, y: 95, danger: 3, loot: { pipe: 1, gear: 1, tape: 1 }, hint: '파이프·톱니 · 🛡️ 장갑판(철판 더미, 떼어 내기 기력 4)' },
   L7G: { r: 'hwy', n: '조명탑', x: 240, y: 150, danger: 3, tower: true, loot: { copper: 1, fuse: 1, cable: 1 }, hint: '구리선·퓨즈 · 🔦 탐조등 · 밤엔 올라가면 위험 +1' },
   L7H: { r: 'hwy', n: '샛길', x: 170, y: 10, exit: true, danger: 2, loot: { stone: 1, flare: 1, bandage: 1 }, hint: '출구 · 돌·조명탄·붕대' } });
-D.regions.hwy = { n: '고속도로 휴게소', starts: ['L7A'], land: 1, ch4: 1, ew: { horn: 4, bear: 2, swarm: 2, ambusher: 2 } };
+D.regions.hwy = { n: '고속도로 휴게소', starts: ['L7A'], land: 1, ch4: 1, ew: { horn: 3, bear: 1, swarm: 3, ambusher: 3 } /* v2.36 전체 밸런스: 큰 괴물 6/10 → 4/10 (확정본 시작값 2·2·3·3은 봇 41.7% → 쓰러짐의 2/3인 껍질곰을 1, 돌진뿔 3) (예전 horn 4 · bear 2 · swarm 2 · ambusher 2) */ };
 D.edges.push(['L7A', 'L7B'], ['L7A', 'L7C'], ['L7B', 'L7E'], ['L7C', 'L7D'], ['L7D', 'L7E'], ['L7E', 'L7F'], ['L7D', 'L7G'], ['L7F', 'L7H'], ['L7G', 'L7H']);
 // 곳마다 상자 3개 = 그림 속 물건 3개 (비서실장이 정한 이름 · 왼·가운데·오른) · ★ 장갑판(견인 차고 철판 더미) · ★ 탐조등(조명탑 내려놓은 탐조등) · 섬광탄(주유소·편의점 확률)
 const HWY_BOXES = {
@@ -1129,7 +1129,7 @@ Object.assign(D.nodes, {
   L8A: { r: 'farm', n: '마을 어귀 공터', x: 130, y: 395, exit: true, danger: 1, loot: { water: 1, can: 1, rope: 1 }, hint: '캠핑카 옆 · 출발·귀환' },
   L8B: { r: 'farm', n: '정미소', x: 70, y: 310, danger: 1, loot: { can: 1, campfood: 1, tape: 1 }, hint: '통조림·캠핑 비상식·테이프' },
   L8C: { r: 'farm', n: '농협 마트', x: 190, y: 310, danger: 1, loot: { can: 1, bandage: 1, firework: 1, bait: 0.4 }, hint: '식량·붕대·폭죽 · 🍖 미끼' },
-  L8D: { r: 'farm', n: '축사', x: 80, y: 130, danger: 2, loot: { rope: 1, tarp: 1, bait: 0.5 }, hint: '밧줄·방수포 · 🍖 미끼' },
+  L8D: { r: 'farm', n: '축사', x: 80, y: 130, danger: 2, loot: { rope: 1, tarp: 1, bait: 0.5 }, hint: '밧줄·방수포 · 🍖 미끼 · 귀중품(확률)' /* v2.36 귀중품 지점 */ },
   L8E: { r: 'farm', n: '비닐하우스', x: 190, y: 250, danger: 2, loot: { water: 1, seedL: 0.5, seedT: 0.5, seedM: 0.5 }, hint: '씨앗 3종·물' },
   L8F: { r: 'farm', n: '곡물 사일로', x: 230, y: 140, danger: 3, tower: true, loot: { pipe: 1, gear: 1, copper: 1 }, hint: '파이프·톱니·구리선 · 밤엔 올라가면 위험 +1' },
   L8G: { r: 'farm', n: '농기계 창고', x: 130, y: 65, danger: 3, loot: { pipe: 1, rope: 1, gear: 1 }, hint: '파이프·밧줄 · 🧳 지붕 짐칸(트럭 적재함, 떼어 내기 기력 4)' },
@@ -1165,7 +1165,7 @@ Object.assign(D.nodes, {
   L9B: { r: 'pylon', n: '관리 초소', x: 70, y: 310, danger: 1, loot: { can: 1, bandage: 1, tape: 1 }, hint: '통조림·붕대·테이프' },
   L9C: { r: 'pylon', n: '작업자 숙소', x: 110, y: 230, danger: 1, loot: { campfood: 1, water: 1, stake: 0.6 }, hint: '캠핑 비상식·물 · 🪵 울타리 말뚝(확률)' },
   L9D: { r: 'pylon', n: '전선 드럼 야적장', x: 190, y: 310, danger: 2, loot: { copper: 1, rope: 1, stake: 1 }, hint: '구리선·밧줄 · 🪵 울타리 말뚝' },
-  L9E: { r: 'pylon', n: '송전탑 1호 밑', x: 180, y: 140, danger: 2, loot: { pipe: 1, fuse: 1, flashb: 0.3 }, hint: '파이프·퓨즈 · 섬광탄(확률)' },
+  L9E: { r: 'pylon', n: '송전탑 1호 밑', x: 180, y: 140, danger: 2, loot: { pipe: 1, fuse: 1, flashb: 0.3 }, hint: '파이프·퓨즈 · 섬광탄(확률) · 귀중품(확률)' /* v2.36 귀중품 지점 */ },
   L9F: { r: 'pylon', n: '변전 설비', x: 90, y: 130, danger: 3, loot: { fuse: 1, circuit: 1, battery: 0.5 }, hint: '퓨즈·회로판 · 🔋 보조 배터리(축전지 랙, 떼어 내기 기력 4)' },
   L9G: { r: 'pylon', n: '송전탑 꼭대기', x: 190, y: 70, danger: 3, tower: true, loot: { copper: 1, cable: 0.5 }, hint: '구리선·지하 케이블 · 밤엔 올라가면 위험 +1' },
   L9H: { r: 'pylon', n: '능선 샛길', x: 150, y: 5, exit: true, danger: 2, loot: { stone: 1, flare: 1, bandage: 1 }, hint: '출구 · 돌·조명탄·붕대' } });
@@ -1201,7 +1201,7 @@ Object.assign(D.nodes, {
   L10A: { r: 'bridge', n: '다리 앞 공터', x: 130, y: 395, exit: true, danger: 1, loot: { water: 1, can: 1, rope: 1 }, hint: '캠핑카 옆 · 출발·귀환' },
   L10B: { r: 'bridge', n: '강변 매점', x: 70, y: 310, danger: 1, loot: { campfood: 1, bandage: 1, bait: 0.3 }, hint: '캠핑 비상식·붕대 · 미끼(확률)' },
   L10C: { r: 'bridge', n: '낚시터 선착장', x: 190, y: 310, danger: 2, loot: { rope: 1, spring: 1, bigtrap: 0.25 }, hint: '밧줄·스프링 · 🪤 큰 덫(확률)' },
-  L10D: { r: 'bridge', n: '수문 관리소', x: 110, y: 230, danger: 2, loot: { fuse: 1, copper: 1, bigtrap: 0.25 }, hint: '퓨즈·구리선 · 🪤 큰 덫(확률)' },
+  L10D: { r: 'bridge', n: '수문 관리소', x: 110, y: 230, danger: 2, loot: { fuse: 1, copper: 1, bigtrap: 0.25 }, hint: '퓨즈·구리선 · 🪤 큰 덫(확률) · 귀중품(확률)' /* v2.36 귀중품 지점 */ },
   L10E: { r: 'bridge', n: '모래 채취장', x: 180, y: 140, danger: 2, loot: { pipe: 1, gear: 1, spring: 1 }, hint: '파이프·톱니·스프링' },
   L10F: { r: 'bridge', n: '다리 공사 현장', x: 90, y: 130, danger: 3, loot: { pipe: 1, tape: 1 }, hint: '파이프·테이프 · 🛠 접이 작업대(접힌 작업대, 접어 오기 기력 4)' },
   L10G: { r: 'bridge', n: '다리 상판 입구', x: 190, y: 70, danger: 3, loot: { flashb: 0.3, firework: 1, bandage: 1 }, hint: '섬광탄·폭죽·붕대 · 🌙 밤엔 ' + D.pierName },
@@ -1404,6 +1404,29 @@ Object.assign(D.intents, {
 Object.assign(BOXES, DEPOT_BOXES); /* v2.25 차고 상자 = 그림 속 물건 3개 */
 Object.assign(BOXES, ROOF_BOXES); /* v2.24 옥상 거리 상자 = 그림 속 물건 3개 */
 Object.assign(BOXES, JUNK_BOXES); /* v2.23 폐차장 상자 = 그림 속 물건 3개 */
+/* ===== v2.36 전체 밸런스 1단계 (업무-20261211-01 · 확정본 기획서_리커버리_v2.36_전체밸런스_확정본_20261211 2절 ②·4절-2 · 붙임 A) ===== */
+// 숫자만: 4·5장 상자에 **이미 있는 귀중품**을 확률(무게)로 더 섞음 — 새 물건·새 상자·새 지점 없음 · 1~3장 상자는 안 건드림
+// 상자에서 물건 하나를 고를 때 = 무게 ÷ 그 상자 무게 합 (pickW). 지점마다 상자 3개(왼·가운데·오른)에 귀중품 하나씩, 무게는 구역마다 하나(V236_W)
+// 중간 값 귀중품 위주(나침반 70 · 진주 90 · 은식기 110 · 시계 120 · 필름 카메라 120 · 보석함 140 · 반지 160 · 주화 꾸러미 160 · 모형 캠핑카 180) — 다이아·황금 버섯·풍향계·방명록·금고·흉상은 상자에 안 넣음
+// 출발·출구 지점(…A · …H)은 그대로. 무게는 도윤이 봇(도구/v2.36/zones36.js = 다온 zones_fixed.js 복사본 · 신중 60판 · 표준 장비)으로 맞춤 → 보고서
+const V236_W = { hwy: 0.5, farm: 1.4, pylon: 1.7, bridge: 1, pass: 1, lodge: 1, cordon: 1, mland: 1 /* 모체의 땅은 측정이 불완전 — 봉쇄선과 같은 폭 */ }; /* 검문소·산장은 1.6·2·3.5로 올려도 가운데가 안 오름(쓰러짐 42% = 값 0이 가운데를 붙잡음) → 1로 둠 · 보고서 */
+// 차수 재료 상자는 묽어지지 않게: 상자 하나에서 나오는 개수는 그대로라 귀중품을 넣으면 그만큼 재료가 덜 나옴 → 그 구역 차수 재료(21차 퓨즈·구리선 · 울타리 말뚝 / 23차 파이프·테이프 / 26차 톱니·정화 필터 / 29차 밧줄·파이프)가 든 상자는 V236_WQ 무게만
+const V236_Q = { pylon: ['fuse', 'copper', 'stake'], bridge: ['pipe', 'tape'], pass: ['gear', 'filter'], lodge: ['rope', 'pipe'] };
+const V236_WQ = { pylon: 0, bridge: 0, pass: 0, lodge: 0 };
+const V236_VAL = {
+  /* 4장 ① 휴게소 */ L7B: ['compass', 'camera', 'purse'], L7C: ['ring', 'watch', 'camera'], L7D: ['silver', 'purse', 'ring'], L7E: ['camera', 'watch', 'compass'], L7F: ['compass', 'minicamper', 'watch'], L7G: ['camera', 'compass', 'watch'],
+  /* 4장 ② 곡물 창고 */ L8B: ['purse', 'watch', 'silver'], L8C: ['purse', 'ring', 'camera'], L8D: ['compass', 'watch', 'ring'], L8E: ['ring', 'purse', 'watch'], L8F: ['watch', 'compass', 'camera'], L8G: ['compass', 'minicamper', 'watch'],
+  /* 4장 ③ 송전탑 */ L9B: ['watch', 'purse', 'camera'], L9C: ['ring', 'purse', 'compass'], L9D: ['compass', 'watch', 'camera'], L9E: ['watch', 'compass', 'camera'], L9F: ['watch', 'camera', 'compass'], L9G: ['camera', 'compass', 'watch'],
+  /* 4장 ④ 다리 */ L10B: ['purse', 'ring', 'watch'], L10C: ['compass', 'pearl', 'ring'], L10D: ['camera', 'watch', 'purse'], L10E: ['pearl', 'ring', 'watch'], L10F: ['watch', 'compass', 'camera'], L10G: ['compass', 'jewelbox', 'camera'],
+  /* 4장 ⑤ 검문소 */ L11B: ['watch', 'camera', 'purse'], L11C: ['ring', 'watch', 'purse'], L11D: ['compass', 'watch', 'camera'], L11E: ['jewelbox', 'silver', 'purse'], L11F: ['camera', 'watch', 'compass'], L11G: ['compass', 'camera', 'ring'],
+  /* 5장 ⑥ 산장 */ L12B: ['purse', 'watch', 'camera'], L12C: ['compass', 'watch', 'camera'], L12D: ['silver', 'ring', 'purse'], L12E: ['jewelbox', 'ring', 'watch'], L12F: ['compass', 'camera', 'watch'], L12G: ['ring', 'watch', 'pearl'],
+  /* 5장 ⑦ 봉쇄선 */ L13B: ['watch', 'purse', 'camera'], L13C: ['ring', 'watch', 'compass'], L13D: ['compass', 'camera', 'watch'], L13E: ['camera', 'compass', 'watch'], L13F: ['compass', 'watch', 'camera'], L13G: ['camera', 'compass', 'watch'],
+  /* 5장 ⑧ 모체의 땅 */ L14B: ['compass', 'camera', 'ring'], L14C: ['camera', 'watch', 'ring'], L14D: ['compass', 'watch', 'camera'], L14E: ['watch', 'compass', 'ring'], L14F: ['camera', 'compass', 'watch'], L14G: ['watch', 'camera', 'compass'] };
+for (const [n, ks] of Object.entries(V236_VAL)) { const r = D.nodes[n] && D.nodes[n].r, w0 = V236_W[r]; if (!(w0 > 0) || !BOXES[n] || BOXES[n].length !== ks.length) throw new Error('v2.36 상자 자리: ' + n);
+  ks.forEach((k, j) => { if (!D.items[k] || D.items[k].c !== '귀중품') throw new Error('v2.36 귀중품 아님: ' + k); const b = BOXES[n][j];
+    const w = (V236_Q[r] || []).some(q => b.loot[q]) ? V236_WQ[r] : w0; if (!(w > 0)) return;
+    b.loot[k] = +((b.loot[k] || 0) + w).toFixed(3); b.w = Object.values(b.loot).reduce((a, x) => a + x, 0); }); }
+D.v236 = { w: V236_W, wq: V236_WQ, q: V236_Q, val: V236_VAL }; /* 검사용 (무엇을 더했는지) */
 function boxesOf(n) {
   if (BOXES[n]) return BOXES[n]; const L = D.nodes[n].loot, g = {};
   for (const [k, w] of Object.entries(L)) { const t = D.boxType[D.items[k].c] || ['상자', '📦']; const key = t[0]; (g[key] = g[key] || { n: t[0], e: t[1], loot: {}, w: 0 }).loot[k] = w; g[key].w += w; }
@@ -2227,7 +2250,7 @@ const tireLoad = st => Math.min(2, (st.bag || []).filter(it => it.k === 'tire' |
 function landEw(st) { const r = st.run, R = D.regions[r.region]; if (r.region !== 'garage' && r.region !== 'junk') return r.region === 'roof' ? roofEw(st, R.ew) : r.region === 'hwy' ? hwyEwOf(r.night === true) /* v2.26 밤 껍질곰 ×2 */ : r.region === 'farm' ? farmEwOf(r.night === true) /* v2.27 낮 지렁이 ×2 */ : r.region === 'pylon' ? pylonEwOf(r.night === true) /* v2.28 밤 송전 거미 ×2 */ : r.region === 'bridge' ? bridgeEwOf(r.night === true) /* v2.29 낮 지렁이 · 밤 거미 ×2 */ : r.region === 'pass' ? passEwOf(r.night === true) /* v2.30 낮 사슴 · 밤 껍질곰 ×2 */ : r.region === 'lodge' ? lodgeEwOf(r.night === true) /* v2.31 밤 살쾡이 ×2 */ : r.region === 'cordon' ? cordonEwOf(r.night === true) /* v2.32 밤 갑충 ×2 */ : R.ew; /* v2.24 */ /* v2.23 폐차장도 낮엔 사람↑·밤엔 괴물↑ */ const nt = r.night === true, o = {};
   for (const [k, w] of Object.entries(R.ew)) o[k] = w * (D.enemies[k].human ? (nt ? 1 : 1.5) : (nt ? 1.5 : 1)); return junkEw(st, o); /* v2.23 망루 */ }
 function landPick(st, k) { const k2 = landPick0(st, k); return k2 === 'tireworm' && st.run && st.run.region === 'roof' ? 'sunbloom' : k2; } /* v2.24 옥상 거리는 순찰 다음이 포자꽃 */
-function landPick0(st, k) { const r = st.run; if (!r || !D.enemies[k] || !D.enemies[k].human) return k; if ((r.gang || 0) >= D.hloot.gang) return r.region === 'junk' ? 'oilspore' : 'tireworm'; /* v2.23 */ r.gang = (r.gang || 0) + 1; return k; }
+function landPick0(st, k) { const r = st.run; if (!r || !D.enemies[k] || !D.enemies[k].human) return k; if ((r.gang || 0) >= (r.region === 'junk' ? D.hloot.gang : D.hloot.gangOther) /* v2.36 */) return r.region === 'junk' ? 'oilspore' : 'tireworm'; /* v2.23 */ r.gang = (r.gang || 0) + 1; return k; }
 // 정비 공장: 엔진이 필요한 동안 들어가면 바퀴단 정해진 전투 2번(사수 → 몽둥이꾼). 이긴 수는 이번 탐사에만 셈
 function landStep(st, to) { const r = st.run; if (!r || !D.nodes[to].engc || st.combat || !engineDue(st) || (r.gfix || 0) >= 2) return;
   r.fixOn = true; startCombat(st, (r.gfix || 0) ? 'club' : 'shooter'); st.combat.lines.unshift(`녹슨바퀴단이 리프트 위 차를 지키고 있어요! (정해진 전투 ${(r.gfix || 0) + 1}/2)`); }
@@ -2301,7 +2324,7 @@ function pzCrew(st) { pzNeed(st); if (!hasMats(st, D.pz.engine.mats)) E(pzMatsMs
 function pzInstall(st, why) { consume(st, D.pz.engine.mats); st.land.eng = 2; delete st.land.pz; st.land.pf = 0; log(st, `${why} 캠핑카에 엔진을 달았어요 (구리선 2 · 회로판 1) — 작업판에서 「시동 시험」을 해 봐요`); check10(st); }
 // 저장 검사 (v2.22 칸) — 손댄 값은 거부, 예전 저장(칸 없음)은 0
 function landValidate2(st, bad) { const L = st.land, r = st.run, I = v => v === undefined || Number.isInteger(v);
-  if (r && (!I(r.gfix) || (r.gfix || 0) < 0 || r.gfix > 2 || (r.fixOn !== undefined && typeof r.fixOn !== 'boolean') || !I(r.gang) || (r.gang || 0) < 0 || r.gang > D.hloot.gang)) bad('3장 탐사 기록');
+  if (r && (!I(r.gfix) || (r.gfix || 0) < 0 || r.gfix > 2 || (r.fixOn !== undefined && typeof r.fixOn !== 'boolean') || !I(r.gang) || (r.gang || 0) < 0 || r.gang > Math.max(D.hloot.gang, D.hloot.gangOther) /* v2.36: 폐차장 한도를 1로 내려도 v2.35 저장(이번 탐사 순찰 2)은 그대로 불러옴 */)) bad('3장 탐사 기록');
   if (r && r.region === 'garage' && !(L && L.frame)) bad('정비소 거리 (9차 전)');
   if (!L) return; const eng = L.eng, tire = L.tire;
   if (!(eng === undefined || [0, 1, 2].includes(eng)) || !I(tire) || (tire || 0) < 0 || tire > 4 || (L.p10 !== undefined && typeof L.p10 !== 'boolean') || !I(L.pf) || (L.pf || 0) < 0 || L.pf > 999 || !I(L.pzN) || (L.pzN || 0) < 0) bad('캠핑카 기록');
@@ -2568,7 +2591,7 @@ function junkAct(st, c, e, it, d, hit, blocking, L) {
   if (it === 'smashB') { if (e.dist === 0) hit(d); else L.push('내려찍기가 닿지 않았어요 (거리)'); return true; }
   if (it === 'bcall') { e.extra = true; L.push('두목이 지원을 불렀어요 — 다음 턴 사수가 쏴요!'); return true; }
   return false; }
-// 망루: 낮엔 사수(엄폐)가, 밤엔 불빛에 괴물이 더 · 순찰은 탐사 한 번에 최대 2무리(넘으면 기름 포자체)
+// 망루: 낮엔 사수(엄폐)가, 밤엔 불빛에 괴물이 더 · 순찰은 탐사 한 번에 최대 1무리(v2.36 · 예전 2 · 넘으면 기름 포자체)
 function junkEw(st, o) { const r = st.run; if (!r || r.region !== 'junk' || !D.nodes[r.node].tower) return o; const nt = r.night === true, x = Object.assign({}, o);
   if (nt) x.oilspore = (x.oilspore || 0) * 2; else x.shooter = (x.shooter || 0) * 2; return x; }
 // 막사: 두목이 아직 있으면 들어갈 때마다 두목전 (쓰러뜨리면 다시 안 나옴)
@@ -3887,7 +3910,7 @@ TRAP_W.push('msac', 'mroot'); // 큰 덫: 예고 중에 놓으면 예고가 밀�
 // ---------- 모체 (붙임 E: 부위 2 · 큰 공격 2(예고) + 작은 공격 2 · 절반 아래 순서 뒤집기 · 끊으면 핵 노출 2턴 ×2) ----------
 // 차례(8칸): S(작은 공격: 거리 2면 포자 침, 아니면 균사 채찍) → ⚠ 포자 주머니 부풀리기 → 포자 터뜨리기 → 숨 고르기 → S → ⚠ 뿌리 들어올리기 → 뿌리 내리치기 → 숨 고르기
 const MOTHER_SEQ = ['S', 'msac', 'mburst', 'mrest', 'S', 'mroot', 'mquake', 'mrest'], MOTHER_FLIP = ['S', 'mroot', 'mquake', 'mrest', 'S', 'msac', 'mburst', 'mrest'];
-const MOTHER_W = ['msac', 'mroot'], MOTHER_CUT = { msac: [['spear', 1], ['harpoon', 2]], mroot: [['knife', 0], ['hammer', 0]] }, MOTHER_PART = { msac: '포자 주머니', mroot: '뿌리' };
+const MOTHER_W = ['msac', 'mroot'], MOTHER_CUT = { msac: [['spear', 1], ['harpoon', 1], ['harpoon', 2]] /* v2.36 작살 거리 1 추가 */, mroot: [['knife', 0], ['hammer', 0]] }, MOTHER_PART = { msac: '포자 주머니', mroot: '뿌리' };
 const motherCutOk = (e, wk) => !!(MOTHER_CUT[e.intent] || []).find(([k, d]) => k === wk && d === e.dist);
 const motherCutTxt = it => (MOTHER_CUT[it] || []).map(([k, d]) => `${WPN_N[k]} · 거리 ${d}`).join(' / ');
 function motherIntent(e) { if (e.k !== 'mother') return ''; if (e.sub) return 'msub'; if (e.core > 0) return 'mcore';
@@ -3904,7 +3927,7 @@ function motherAct(st, c, e, it, d, hit, blocking, L) { if (e.k !== 'mother') re
   if (it === 'mcore') { e.core = Math.max(0, (e.core || 0) - 1); L.push(e.core ? `🎯 ${nm}의 핵이 아직 드러나 있어요` : `${nm}가 끊긴 자리를 다시 덮었어요`); return true; }
   if (it === 'msub') { L.push(`🌑 ${nm}는 제압돼 꼼짝 못 해요`); return true; }
   return false; }
-// 공격: 끊기 = 예고 때 맞는 무기·거리(포자 주머니: 창 1 / 작살 2 · 뿌리: 칼 0 / 망치 0) → 큰 공격 취소 + 핵 노출 2턴 → 다음 반 바퀴의 작은 공격부터 (교각지기 꼴)
+// 공격: 끊기 = 예고 때 맞는 무기·거리(포자 주머니: 창 1 / 작살 1·2(v2.36) · 뿌리: 칼 0 / 망치 0) → 큰 공격 취소 + 핵 노출 2턴 → 다음 반 바퀴의 작은 공격부터 (교각지기 꼴)
 function motherAtk(st, c, e, w, tot, L) { if (e.k !== 'mother') return tot; const wk = st.equip ? st.equip.k : '';
   if (MOTHER_W.includes(e.intent) && motherCutOk(e, wk)) { const it = e.intent; e.core = D.hwy.core; e.brk = true; e.cyc = (e.cyc % 8) < 4 ? 4 : 0;
     L.push(`${it === 'msac' ? (wk === 'spear' ? '🔱 창으로 부푼 포자 주머니를 찔러 찢었어요' : '🪝 작살로 부푼 포자 주머니를 꿰어 뜯었어요') : (wk === 'knife' ? '🔪 칼로 들어올린 뿌리를 잘랐어요' : '🔨 망치로 들어올린 뿌리를 내리쳐 끊었어요')}! 핵이 드러나요 (${D.hwy.core}턴)`); }
@@ -3954,7 +3977,7 @@ function motherValidate(st, bad) { const L = st.land, r = st.run, c = st.combat;
 // ---------- 도감 (쓰임 더하기 · 새 물건 없음) ----------
 D.enemies.mother.desc = `🌑 모체의 땅 가장 깊은 곳의 거대한 균 덩어리 — 밀리지·기절하지 않고 미끼에 안 속아요 · 균사 채찍 ${D.intents.mlash.dmg}(멀리면 포자 침 ${D.intents.mspit.dmg}) → ⚠ 포자 주머니 부풀리기(끊기: ${motherCutTxt('msac')}) → 포자 터뜨리기 ${D.intents.mburst.dmg}(어느 거리든 · 막으면 절반 · 옆으로 피하기) → 숨 고르기 → 채찍 → ⚠ 뿌리 들어올리기(끊기: ${motherCutTxt('mroot')}) → 뿌리 내리치기 ${D.intents.mquake.dmg}(어느 거리든 · 막으면 절반 · 옆으로 피하기) → 숨 고르기 · 끊으면 핵 노출 ${D.hwy.core}턴(무기가 닿으면 어디서든 두 배) · 체력이 절반 아래면 다음 바퀴부터 두 큰 공격의 차례가 바뀌어요 · 체력 0 = 제압 → 「정화 장치 켜기」`;
 { const nm = D.enemies.mother.n, more = {
-    spear: `${nm}: 포자 주머니 부풀리기 예고 때 거리 1에서 치면 끊기 → 핵 노출 ${D.hwy.core}턴`, harpoon: `${nm}: 포자 주머니 부풀리기 예고 때 거리 2에서 치면 끊기 → 핵 노출 ${D.hwy.core}턴`,
+    spear: `${nm}: 포자 주머니 부풀리기 예고 때 거리 1에서 치면 끊기 → 핵 노출 ${D.hwy.core}턴`, harpoon: `${nm}: 포자 주머니 부풀리기 예고 때 거리 1·2에서 치면 끊기 → 핵 노출 ${D.hwy.core}턴`,
     knife: `${nm}: 뿌리 들어올리기 예고 때 거리 0에서 치면 끊기 → 핵 노출 ${D.hwy.core}턴`, hammer: `${nm}: 뿌리 들어올리기 예고 때 거리 0에서 치면 끊기 → 핵 노출 ${D.hwy.core}턴`,
     revolver: `${nm}: 최종 보스 — ${10}발이면 제압해요`, bigtrap: `${nm}에게도 통해요 (전투마다 1번) · 예고 중에 놓으면 예고가 밀려요`, flashb: `${nm}에게는 안 통해요`, bait: `${nm}에게는 안 통해요` };
   for (const [k, t] of Object.entries(more)) D.codex[k] = Object.assign({}, D.codex[k] || {}, { use: [...((D.codex[k] || {}).use || []), t] }); }
@@ -3963,6 +3986,7 @@ D.enemies.mother.desc = `🌑 모체의 땅 가장 깊은 곳의 거대한 균 �
    v2.34에서 이미 34차를 끝낸 저장(E 아직 안 봄)은 「🎬 엔딩 보기」(endingSee)로 한 번 → 그 뒤엔 「🎬 지난 이야기 다시 보기」 칸으로
    재생(컷 7 · 자막·음성 4줄 · 끝 제목 판)은 도트판 title.js(window.__recCine('E')) — 여기는 '언제'만 정함 (A~D와 같은 길) · 새 물건·새 세계관 글 없음 */
 D.version = '2.35';
+D.version = '2.36'; /* v2.36 전체 밸런스 1단계 */
 function endingInfo(st) { const L = landOf(st); return { p34: !!L.p34, seen: !!(st.cine && st.cine.E) }; }
 function endingSee(st) { const L = landOf(st); if (st.combat) E('싸우는 중이에요'); if (!L.p34) E('34차(모체를 잠재우기)를 먼저 끝내요');
   if (st.cine && st.cine.E) E('엔딩은 이미 봤어요 — 「🎬 지난 이야기 다시 보기」에서 다시 볼 수 있어요'); cineSee(st, 'E'); return true; }
