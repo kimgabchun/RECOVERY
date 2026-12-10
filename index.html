@@ -200,6 +200,7 @@ svg{display:block;width:100%;height:auto;background:#101316;border-radius:var(--
 .bq-v{min-width:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid var(--line);background:#0b1119}.bq-v b{font-size:28px;line-height:1}.bq-v small{font-size:12px;color:var(--muted)}
 .bq-sum{text-align:center;font-size:15px}.bq-why{text-align:center;margin-top:4px}.bqcard .btns button{min-height:48px;font-size:16px}
 </style>
+<style id="v237">.gdcard{margin-top:8px;padding:8px 11px}.gdt{display:block;font-size:14.5px;margin-bottom:2px;word-break:keep-all;overflow-wrap:anywhere}.gdl{font-size:13.5px;line-height:1.38;overflow-wrap:anywhere;word-break:keep-all}.gdw{color:#f0b35a}.gdo{font-size:12.5px;color:var(--muted);margin-top:2px}.gdtoast{word-break:keep-all;overflow-wrap:anywhere}.gdin{margin-top:6px;padding-top:5px;border-top:1px dashed var(--line);font-weight:400}.gdrun{font-size:12.5px;line-height:1.3;overflow-wrap:anywhere;word-break:keep-all;padding:5px 9px;margin:6px 0 2px;background:#0009;border:1px solid var(--line);border-radius:8px}.gdres{margin-top:2px}.gdres .gdl{font-weight:400}</style>
 <style id="v235">.mendt{margin:6px 0 2px;line-height:1.45}</style>
 <style id="v234">.mothsleep{display:block;width:100%;max-height:190px;object-fit:contain;margin:4px auto}.mothp .pcut{font-size:13px}.mothc .btns{margin-top:4px}.mothask .cxul li{margin-bottom:2px}</style>
 <style id="v233">.tenp .pcut{font-size:13px}.mlrun .btns{margin-top:4px}.mldoor b{display:block}</style>
@@ -1656,11 +1657,11 @@ function encounter(st, factor) {
   if (rng(st) < p) seaEnc(st, hwyFirst(st) /* v2.26 훑어본 첫 적 */ || landPick(st, pickW(st, D.regions[r.region].ew ? landEw(st) : r.region === 'metro' ? D.enemyWMetro : r.region === 'harbor' ? D.enemyWHarbor : D.enemyW))); /* v2.22 */
 }
 function buyIntel(st) {
-  needBase(st); if (st.intel) E('이미 다음 탐사 정보를 샀어요'); if (st.coins < D.intelCost) E('코인이 부족해요');
+  needBase(st); gdNeed(st, 'intel'); /* v2.37 */ if (st.intel) E('이미 다음 탐사 정보를 샀어요'); if (st.coins < D.intelCost) E('코인이 부족해요');
   st.coins -= D.intelCost; st.intel = true; log(st, `마루의 해도: 다음 탐사의 풍부한 곳·둥지 정보를 샀어요 (−${D.intelCost})`);
 }
 function unlockMetro(st) {
-  needBase(st); const u = D.metroUnlock; if (st.unlocked.metro) E('이미 열었어요');
+  needBase(st); const u = D.metroUnlock; if (st.unlocked.metro) E('이미 열었어요'); gdNeed(st, 'quest'); /* v2.37 무전기 */
   if (st.fac.bench < u.bench) E(`작업대 ${u.bench}단계가 필요해요`); if (!hasMats(st, u.mats)) E('재료가 부족해요'); if (st.coins < u.coins) E('코인이 부족해요');
   consume(st, u.mats); st.coins -= u.coins; st.unlocked.metro = true; log(st, '⛏️ 갱도 승강기를 고쳤어요! 균사 갱도로 내려갈 수 있어요');
 }
@@ -1743,7 +1744,7 @@ function extract(st, via) {
   if (r.practice) { for (const w of ['bag', 'pocket']) { const before = st[w].length; st[w] = st[w].filter(it => !it.f); lost += before - st[w].length; } st.stats.practiceLost += lost; norm(st); }
   for (const w of ['bag', 'pocket']) st[w].forEach(it => delete it.f);
   if (!r.practice) { if (r.deepLow) pqAdd(st, 'deepLow'); if (Object.keys(r.visited).filter(n => D.nodes[n]).length >= 8) pqAdd(st, 'wide'); if (r.risk >= 15) pqAdd(st, 'highRisk'); pqCommit(st, r); }
-  const qNew = qCommit(st, r); if (!r.practice) { st.fx = true; st.sg = true; } if (st.rk !== undefined && st.reserve === undefined) delete st.rk; // v1.4 첫 실전 귀환 성공 // v1.3 의뢰 진행은 귀환할 때만
+  const qNew = qCommit(st, r); if (!r.practice) { st.fx = true; st.sg = true; if (r.region === 'metro' && typeof st.gd === 'number' && st.gd < D.gdM.length) st.gdm = true; /* v2.37 ⑧ */ } if (st.rk !== undefined && st.reserve === undefined) delete st.rk; // v1.4 첫 실전 귀환 성공 // v1.3 의뢰 진행은 귀환할 때만
   st.run = null; st.runsDone++; st.stats.extracts++; if (r.night !== undefined) halfDay(st, r.night); checkPassives(st);
   log(st, r.practice ? `연습 귀환 성공! (연습에서 주운 ${lost}개는 사라졌어요)` : '귀환 성공! 배낭 물건은 그대로 있어요.');
   landDeliver(st); /* v2.22 */ landDeliver2(st); /* v2.23 */ roofDeliver(st, r); /* v2.24 · v2.24.1 */ depotDeliver(st); /* v2.25 */ hwyDeliver(st); /* v2.26 */ farmDeliver(st); /* v2.27 */ pylonDeliver(st); /* v2.28 */ bridgeDeliver(st); /* v2.29 */ passDeliver(st); /* v2.30 */ lodgeDeliver(st); /* v2.31 */
@@ -2143,7 +2144,7 @@ function boxWeapons(st) { const b = D.boxes.sealed; return [...b.weapons, ...(st
 function boxInfo(st, kind) { const b = D.boxes[kind]; if (!b) E('없는 상자예요'); const nm = L => L.map(k => D.items[k].n).join('·');
   const rows = kind === 'cargo' ? b.pool.map(([w, L, t]) => [w, t || nm(L)]) : [...b.lv.map(([w, lv]) => [w, `무기 ${lv}단계 (${nm(boxWeapons(st))})`]), [b.acc, '장신구 (' + D.accs.length + '가지 중 하나)']];
   return { n: b.n, cost: b.cost, have: countBase(st, 'amber'), rows, pity: kind === 'sealed' ? { n: st.pity || 0, max: b.pity } : null, last: st.lastBox && st.lastBox.kind === kind ? st.lastBox : null }; }
-function openBox(st, kind) { needBase(st); const b = D.boxes[kind]; if (!b) E('없는 상자예요'); if (countBase(st, 'amber') < b.cost) E(`호박석이 부족해요 (${countBase(st, 'amber')}/${b.cost})`);
+function openBox(st, kind) { needBase(st); const b = D.boxes[kind]; if (!b) E('없는 상자예요'); gdNeed(st, kind === 'cargo' ? 'cargo' : 'sealed'); /* v2.37 */ if (countBase(st, 'amber') < b.cost) E(`호박석이 부족해요 (${countBase(st, 'amber')}/${b.cost})`);
   if (b.bag) { const c = JSON.parse(JSON.stringify(st)); consume(c, { amber: b.cost }); const big = b.pool.map(e => e[1][0]).reduce((a, k) => D.items[k].s > D.items[a].s ? k : a); if (!canAdd(c, 'stash', { k: big })) E(`보관함이 꽉 찼어요 — 보관함에 ${D.items[big].s}칸을 비우고 돌려요 (가방이 ${D.items[big].s}칸)`); } /* v2.18 가방 뽑기: 돌리기 전에 막음 */
   const snap = JSON.stringify(st); rngA(st); let it; /* v2.18 실패하면 전부 되돌림 */
   if (kind === 'cargo') { const L = wpick(b.pool, rngA(st)); it = { k: L[Math.floor(rngA(st) * L.length)] }; }
@@ -2153,7 +2154,7 @@ function openBox(st, kind) { needBase(st); const b = D.boxes[kind]; if (!b) E('�
   consume(st, { amber: b.cost });
   let to = 'stash'; if (!addTo(st, 'stash', it)) { if (!addTo(st, 'bag', it)) { const o = JSON.parse(snap); for (const k of Object.keys(st)) if (!(k in o)) delete st[k]; Object.assign(st, o); E('보관함과 배낭이 꽉 찼어요. 자리를 비우고 열어요'); } to = 'bag'; } /* v2.8 */
   st.lastBox = { kind, k: it.k, lv: it.lv || 0, to }; log(st, `🎁 ${b.n}: ${D.items[it.k].n}${it.lv ? ` ${it.lv}단계` : ''}`); return st.lastBox; }
-function equipAcc(st, from, i) { needBase(st); const it = (st[from] || [])[i]; if (!it || !D.items[it.k].acc) E('장신구가 아니에요'); st[from].splice(i, 1);
+function equipAcc(st, from, i) { needBase(st); gdNeed(st, 'acc'); /* v2.37 */ const it = (st[from] || [])[i]; if (!it || !D.items[it.k].acc) E('장신구가 아니에요'); st[from].splice(i, 1);
   if (st.acc) { const old = st.acc; if (!addTo(st, from, old) && !addTo(st, 'stash', old) && !addTo(st, 'bag', old)) { st[from].splice(i, 0, it); E('바꾼 장신구를 둘 곳이 없어요'); } }
   st.acc = it.lv ? { k: it.k, lv: it.lv } : { k: it.k }; log(st, `${D.items[it.k].n}${it.lv ? ` ${it.lv}강` : ""} 착용`); }
 function unequipAcc(st) { needBase(st); if (!st.acc) E('끼고 있는 장신구가 없어요'); if (!addTo(st, 'stash', Object.assign({}, st.acc)) && !addTo(st, 'bag', Object.assign({}, st.acc))) E('둘 곳이 없어요'); st.acc = null; }
@@ -3987,6 +3988,7 @@ D.enemies.mother.desc = `🌑 모체의 땅 가장 깊은 곳의 거대한 균 �
    재생(컷 7 · 자막·음성 4줄 · 끝 제목 판)은 도트판 title.js(window.__recCine('E')) — 여기는 '언제'만 정함 (A~D와 같은 길) · 새 물건·새 세계관 글 없음 */
 D.version = '2.35';
 D.version = '2.36'; /* v2.36 전체 밸런스 1단계 */
+D.version = '2.37'; /* v2.37 가이드 1단계 */
 function endingInfo(st) { const L = landOf(st); return { p34: !!L.p34, seen: !!(st.cine && st.cine.E) }; }
 function endingSee(st) { const L = landOf(st); if (st.combat) E('싸우는 중이에요'); if (!L.p34) E('34차(모체를 잠재우기)를 먼저 끝내요');
   if (st.cine && st.cine.E) E('엔딩은 이미 봤어요 — 「🎬 지난 이야기 다시 보기」에서 다시 볼 수 있어요'); cineSee(st, 'E'); return true; }
@@ -4062,7 +4064,7 @@ function visitApply(st) { if (st.cpn && st.cpn.visit) E('이미 쓴 쿠폰이에
   const it = { k: 'revolver', am: D.rv.mag }; if (!addTo(st, 'stash', it) && !addTo(st, 'bag', it)) E('보관함과 배낭이 꽉 찼어요. 리볼버 자리(1×2)를 비우고 다시 넣어 주세요');
   st.coins += 100000; st.amb = (st.amb > 0 ? st.amb : 0) + 1000; /* 호박석 1,000개는 GM과 같은 호박석 주머니로 (보관함 칸을 안 차지함, 쓸 때 먼저 나감) */
   st.cpn = Object.assign({}, st.cpn, { visit: true }); log(st, '🎁 병문안 쿠폰: 호박석 1,000개 · 코인 100,000 · 호박석 리볼버(5발)'); }
-function gmApply(st) { lvFix(st); const N = 99999999;
+function gmApply(st) { lvFix(st); const N = 99999999; delete st.gd; delete st.gdm; /* v2.37 관리자 쿠폰 = 가이드 잠금 없음 */
   st.gm = true; st.coins = N; st.amb = N; /* 호박석은 물건이라 9,999만 개를 쌓을 수 없어 GM 주머니 수로 둠 (상자·무기 살 때 먼저 씀) */
   st.won = st.won2 = st.won3 = st.won4 = st.won5 = true; st.unlocked = Object.assign({}, st.unlocked, { metro: true, harbor: true });
   st.fac = Object.assign({}, st.fac, { bench: 2, storage: 1, clinic: 1, scout: 1 }); st.stLv = D.storeUp.length; st.device = D.device.length; st.ship = D.ship.length;
@@ -4078,7 +4080,7 @@ D.accUp = { max: 10, cost: 10 };
 const accN = (st, k) => (A(st, k) ? (st.acc.lv || 1) : 0); /* 끼고 있는 장신구의 강화 단계 (없으면 0) */
 function accUpInfo(st) { const a = st.acc; if (!a || !D.items[a.k]) return null; const lv = a.lv || 1, have = countBase(st, 'amber'), max = lv >= D.accUp.max;
   return { k: a.k, lv, max, cost: D.accUp.cost, have, ok: !max && have >= D.accUp.cost && !st.run && !st.combat && !st.wTry }; }
-function accUpStart(st) { needBase(st); if (st.wTry) E('강화 판이 이미 떠 있어요'); const a = accUpInfo(st); if (!a) E('끼고 있는 장신구가 없어요'); if (D.items[st.acc.k].noUp) E(`${D.items[st.acc.k].n}은 강화해도 달라지지 않아요`); /* v2.32 군용 방독면 */ if (a.max) E('최고 강화(10강)예요');
+function accUpStart(st) { needBase(st); gdNeed(st, 'acc'); /* v2.37 */ if (st.wTry) E('강화 판이 이미 떠 있어요'); const a = accUpInfo(st); if (!a) E('끼고 있는 장신구가 없어요'); if (D.items[st.acc.k].noUp) E(`${D.items[st.acc.k].n}은 강화해도 달라지지 않아요`); /* v2.32 군용 방독면 */ if (a.max) E('최고 강화(10강)예요');
   if (a.have < a.cost) E(`호박석이 부족해요 (${a.have}/${a.cost})`); consume(st, { amber: a.cost });
   const cells = ['G']; while (cells.length < 12) cells.push('O'); for (let i = 11; i > 0; i--) { const j = Math.floor(rngA(st) * (i + 1)); const x = cells[i]; cells[i] = cells[j]; cells[j] = x; }
   st.wTry = { k: a.k, lv: a.lv, b: cells.join(''), c: a.cost, a: 1 }; return diceInfo(st); }
@@ -4127,7 +4129,7 @@ function vTake(st, n, j) { const r = st.run, v = r && r.vx && r.vx[n]; if (!v ||
 /* 리볼버 뽑기: 호박석 3개 차감 + 결과 + 보관함 지급을 한 번에 (화면은 결과를 보여 주기만) */
 const slotBig = () => Math.max(...D.slot.sym.map(k => D.items[k].s));
 function slotInfo(st) { const have = countBase(st, 'amber'), cost = D.slot.cost; let why = '';
-  if (st.tm) why = '튜토리얼 중에는 돌릴 수 없어요'; else if (st.run || st.combat) why = '거점에서만 돌릴 수 있어요'; else if (st.wTry) why = '강화 판을 먼저 끝내요';
+  if (st.tm) why = '튜토리얼 중에는 돌릴 수 없어요'; else if (gdWhy(st, 'slot')) why = gdWhy(st, 'slot'); /* v2.37 */ else if (st.run || st.combat) why = '거점에서만 돌릴 수 있어요'; else if (st.wTry) why = '강화 판을 먼저 끝내요';
   else if (have < cost) why = `호박석이 부족해요 (${have.toLocaleString()}/${cost})`;
   else { const c = JSON.parse(JSON.stringify(st)); consume(c, { amber: cost }); if (!canAdd(c, 'stash', { k: D.slot.sym.reduce((a, k) => D.items[k].s > D.items[a].s ? k : a) })) why = `보관함에 ${slotBig()}칸을 비워야 돌릴 수 있어요 (청동 흉상이 ${slotBig()}칸)`; }
   const sum = D.slot.odds.reduce((a, [, p]) => a + p, 0);
@@ -4195,7 +4197,7 @@ function equipPack(st, from, i) {
   st.sg = true; log(st, `${D.packs[st.pack].n}을(를) 멨어요 (${D.packs[st.pack].w}×${D.packs[st.pack].h})`);
 }
 function craft(st, k) {
-  needBase(st); const def = D.craft[k]; if (!def) E('만들 수 없는 물건이에요'); if (def.wb) wbNeed(st); /* v2.29 접이 작업대 */ if (!hasMats(st, def.mats)) E('재료가 부족해요'); if (st.coins < def.coins) E('코인이 부족해요');
+  needBase(st); gdNeed(st, 'craft'); /* v2.37 */ const def = D.craft[k]; if (!def) E('만들 수 없는 물건이에요'); if (def.wb) wbNeed(st); /* v2.29 접이 작업대 */ if (!hasMats(st, def.mats)) E('재료가 부족해요'); if (st.coins < def.coins) E('코인이 부족해요');
   const it = { k }, snap = JSON.stringify({ bag: st.bag, stash: st.stash, coins: st.coins });
   consume(st, def.mats); st.coins -= def.coins;
   if (!addTo(st, 'stash', it) && !addTo(st, 'bag', it)) { Object.assign(st, JSON.parse(snap)); E('둘 곳이 없어요'); } // 실패하면 재료·코인 되돌림 [전략실장]
@@ -4243,7 +4245,7 @@ function diceLand(s, sum) { return ((s - 1 + sum) % 12) + 1; }
 function dicePre(b, s) { let ok = 0, g = 0, f = 0; for (let r = 2; r <= 12; r++) { const c = b[diceLand(s, r) - 1]; if (c === 'G') g += DSUM[r]; else if (c === 'O') ok += DSUM[r]; else f += DSUM[r]; }
   const p = x => Math.round(x / 36 * 1000) / 10; return { ok: p(ok), great: p(g), fail: p(f) }; }
 function diceInfo(st) { const t = st.wTry; if (!t || typeof t.b !== 'string') return null; return Object.assign({ n: D.items[t.k].n, pre: [...Array(12)].map((_, i) => dicePre(t.b, i + 1)) }, t); }
-function upgradeStart(st) { needBase(st); if (st.wTry) E('강화 판이 이미 떠 있어요'); const u = upgradeInfo(st); if (!u) E('장착한 무기가 없어요'); if (u.rv) E('호박석 리볼버는 강화할 수 없어요'); if (u.max) E('최고 단계예요'); if (!u.coin) E('재료 강화는 바로 올라요');
+function upgradeStart(st) { needBase(st); gdNeed(st, 'upgrade'); /* v2.37 */ if (st.wTry) E('강화 판이 이미 떠 있어요'); const u = upgradeInfo(st); if (!u) E('장착한 무기가 없어요'); if (u.rv) E('호박석 리볼버는 강화할 수 없어요'); if (u.max) E('최고 단계예요'); if (!u.coin) E('재료 강화는 바로 올라요');
   if (st.fac.bench < u.bench) E(`작업대 ${u.bench}단계가 필요해요`); if (st.coins < u.coins) E('코인이 부족해요');
   st.coins -= u.coins; const n = diceN(u.lv, wFl(st.equip)), cells = ['G']; for (let i = 0; i < n; i++) cells.push('O'); while (cells.length < 12) cells.push('F');
   for (let i = 11; i > 0; i--) { const j = Math.floor(rngA(st) * (i + 1)); const x = cells[i]; cells[i] = cells[j]; cells[j] = x; } /* 판은 매번 섞음 */
@@ -4272,13 +4274,13 @@ function wTryCheck(st, bad) { if (st.wTry === undefined) return; const t = st.wT
 function upgradeInfo(st) { if (!st.equip) return null; if (isRv(st.equip)) return { lv: 1, max: true, rv: true }; /* v2.17 리볼버는 강화 없음 */ const lv = st.equip.lv || 1; if (lv >= D.wUp.max) return { max: true };
   if (lv >= 1) { const c = D.wUp.coins[lv], bn = lv === 1 ? 1 : D.wUp.bench; return { lv, coin: true, mats: {}, coins: c, bench: bn, chance: wChance(st.equip), fl: wFl(st.equip), ok: st.coins >= c && st.fac.bench >= bn }; } /* v2.10 1단계부터 코인 (1→2는 작업대 1단계, 2→3부터 2단계) */ /* v2.6 코인 강화 */ const u = D.upgrade[lv]; return { lv, mats: u.mats, coins: u.coins, bench: u.bench || 1, ok: hasMats(st, u.mats) && st.coins >= u.coins && st.fac.bench >= (u.bench || 1) }; }
 function upgrade(st) {
-  needBase(st); const u = upgradeInfo(st); if (!u) E('장착한 무기가 없어요'); if (u.rv) E('호박석 리볼버는 강화할 수 없어요'); if (u.max) E('최고 단계예요');
+  needBase(st); gdNeed(st, 'upgrade'); /* v2.37 */ const u = upgradeInfo(st); if (!u) E('장착한 무기가 없어요'); if (u.rv) E('호박석 리볼버는 강화할 수 없어요'); if (u.max) E('최고 단계예요');
   if (st.fac.bench < u.bench) E(`작업대 ${u.bench}단계가 필요해요`); if (!hasMats(st, u.mats)) E('재료가 부족해요'); if (st.coins < u.coins) E('코인이 부족해요');
   if (u.coin) { upgradeStart(st); const r = diceRoll(st, diceBest(st.wTry.b)); /* v2.9 */ return Object.assign(r, { coin: true, ok: r.kind === 'ok' || r.kind === 'great', lv: r.to }); } /* v2.7: 화면은 upgradeStart → upgradeHit(누른 자리) */
   consume(st, u.mats); st.coins -= u.coins; st.equip.lv = u.lv + 1; log(st, `${D.items[st.equip.k].n} ${u.lv + 1}단계 강화!${u.lv + 1 === 3 ? ' 특수 효과 열림' : ''}`);
 }
 function build(st, f) {
-  needBase(st); const def = D.facilities[f]; if (!def) E('없는 시설'); if (built(st, f)) E('이미 지었어요');
+  needBase(st); const def = D.facilities[f]; if (!def) E('없는 시설'); gdNeed(st, f === 'scout' ? 'scout' : 'build'); /* v2.37 */ if (built(st, f)) E('이미 지었어요');
   if (!hasMats(st, def.mats)) E('재료가 부족해요'); if (st.coins < def.coins) E('코인이 부족해요');
   consume(st, def.mats); st.coins -= def.coins;
   if (f === 'bench2') st.fac.bench = 2; else st.fac[f] = 1;
@@ -4337,7 +4339,7 @@ function questRun(st) {
   return out;
 }
 function quest(st, q) {
-  needBase(st); if (!qOwn(q)) E('없는 의뢰'); const def = D.quests[q]; if (st.quests[q]) E('이미 받은 보상이에요');
+  needBase(st); gdNeed(st, 'quest'); /* v2.37 */ if (!qOwn(q)) E('없는 의뢰'); const def = D.quests[q]; if (st.quests[q]) E('이미 받은 보상이에요');
   if (def.after3 && !st.won3) E('3차 목표(정화 장치 시제품)를 먼저 끝내야 해요');
   if (def.mats && !hasMats(st, def.mats)) E('납품할 물건이 부족해요');
   if (def.cond && !built(st, def.cond)) E('조건을 아직 못 채웠어요');
@@ -4377,7 +4379,7 @@ function grantPassive(st, id) {
 function checkPassives(st) { for (const id of Object.keys(D.passives)) if (!P(st, id) && pqDone(st, id)) grantPassive(st, id); }
 const freeCount = (st, k) => [...st.stash, ...st.bag].filter(x => x.k === k && !x.b).length;
 function submitPassive(st, id) {
-  needBase(st); const d = D.passives[id]; if (!d || !d.submit) E('제출하는 퀘스트가 아니에요'); if (P(st, id)) E('이미 얻은 패시브예요');
+  needBase(st); gdNeed(st, 'passive'); /* v2.37 */ const d = D.passives[id]; if (!d || !d.submit) E('제출하는 퀘스트가 아니에요'); if (P(st, id)) E('이미 얻은 패시브예요');
   if (!Object.entries(d.submit).every(([k, n]) => freeCount(st, k) >= n)) E('제출할 물건이 부족해요');
   for (const [k, n0] of Object.entries(d.submit)) { let n = n0; for (const w of ['stash', 'bag']) for (let i = st[w].length - 1; i >= 0 && n > 0; i--) { const it = st[w][i]; if (it.k === k && !it.b && pouchEmpty(st, it)) { st[w].splice(i, 1); n--; } } }
   norm(st); grantPassive(st, id);
@@ -4664,6 +4666,7 @@ function validate(st) {
   if (!Number.isInteger(st.ship) || st.ship < 0 || st.ship > D.ship.length || (st.ship > 0 && !st.won3) || !!st.won4 !== (st.ship === D.ship.length)) bad('배 수리');
   if (!Number.isInteger(st.device) || st.device < 0 || st.device > D.device.length || (st.device > 0 && !st.won2)) bad('정화 장치');
   if (!!st.won3 !== (st.device === D.device.length) || (st.won2 && !D.goal2Quests.every(q => st.quests[q])) || !Array.isArray(st.log)) bad('목표 기록'); /* v0.6 [전략실장] */ for (const it of allItems(st)) if (!D.items[it.k]) bad('물건 ' + it.k); wCheck(st, bad); wTryCheck(st, bad); rvCheck(st, bad); /* v2.17 */ landValidate(st, bad); /* v2.21 */ landValidate2(st, bad); /* v2.22 */ junkValidate(st, bad); /* v2.23 */ seenValidate(st, bad); cineValidate(st, bad); /* v2.25.2 */ /* v2.23.1 */ roofValidate(st, bad); /* v2.24 */ intValidate(st, bad); /* v2.24.3 */ depotValidate(st, bad); /* v2.25 */ hwyValidate(st, bad); /* v2.26 */ farmValidate(st, bad); /* v2.27 */ pylonValidate(st, bad); /* v2.28 */ bridgeValidate(st, bad); /* v2.29 */ passValidate(st, bad); /* v2.30 */ lodgeValidate(st, bad); /* v2.31 */ cordonValidate(st, bad); /* v2.32 */ mlandValidate(st, bad); /* v2.33 */ motherValidate(st, bad); /* v2.34 */ bodyValidate(st, bad); /* v2.22.1 */ boxValidate(st, bad); /* v2.22.2 */ lootValidate(st, bad); /* v2.22.3 */
+  gdValidate(st, bad); /* v2.37 */
   return true;
 }
 function save(st) { seenFill(st); /* v2.23.1 도감: 상자·보상이 바로 보관함에 넣은 것도 저장할 때 얻은 기록에 */ return JSON.stringify({ app: 'surv-rpg', v: 1, st }); }
@@ -4717,11 +4720,206 @@ function migrate(st) { if (st && st.land && st.land.pz && typeof st.land.pz === 
   v220Mig(st); /* v2.20 */
   return st;
 }
-function load(txt) { const o = JSON.parse(txt); if (!o || o.app !== 'surv-rpg' || !o.st) E('저장 형식이 달라요'); const st = lvFix(migrate(o.st)); if (st && st.run && typeof st.run === 'object') delete st.run.bk; /* v2.24.1 바구니 셈 없앰 */ if (st && st.seen === undefined) seenFill(st); if (st && st.cine === undefined) cineFill(st); if (st && st.cine && typeof st.cine === 'object' && !Array.isArray(st.cine) && st.land && st.land.p27 && !st.cine.D) st.cine.D = true; /* v2.30.1 v2.30에서 27차를 끝낸 저장 */ /* v2.25.2 예전 저장: 지난 곳은 본 것으로 */ /* v2.23.1 예전 저장은 지금 가진 물건으로 */ validate(st); return st; }
+function load(txt) { const o = JSON.parse(txt); if (!o || o.app !== 'surv-rpg' || !o.st) E('저장 형식이 달라요'); const st = lvFix(migrate(o.st)); if (st && st.run && typeof st.run === 'object') delete st.run.bk; /* v2.24.1 바구니 셈 없앰 */ if (st && st.seen === undefined) seenFill(st); if (st && st.cine === undefined) cineFill(st); if (st && st.cine && typeof st.cine === 'object' && !Array.isArray(st.cine) && st.land && st.land.p27 && !st.cine.D) st.cine.D = true; /* v2.30.1 v2.30에서 27차를 끝낸 저장 */ /* v2.25.2 예전 저장: 지난 곳은 본 것으로 */ /* v2.23.1 예전 저장은 지금 가진 물건으로 */ validate(st); gdCheck(st); /* v2.37 앞선 진행은 불러올 때 한꺼번에 */ return st; }
 
-root.SurvEngine = { endingInfo, endingSee, /* v2.35 */ motherInfo, motherGoal, motherGo, motherSeal, motherIntent, motherCut: it => MOTHER_CUT[it] || [], motherCutTxt, /* v2.34 */ mlandInfo, mlandGoal, mlandPick, mlandGuard, tenIntent, /* v2.33 */ cordonInfo, cordonGoal, cordonDue, driveGStart, driveG, cordonBack, cordonFill, cordonDown, packOn, bugIntent, recRead, /* v2.32 */ lodgeInfo, lodgeGoal, lodgeDue, driveFStart, driveF, lodgeBack, catIntent, /* v2.31 */ passInfo, passGoal, passDue, driveEStart, driveE, passBack, passFilter, seed4Insert, passTop, passEnd, deerIntent, deerCut: () => deerCuts(), deerCutTxt: () => deerCutTxt('dswell'), /* v2.30 */ bridgeInfo, bridgeGoal, bridgeDue, driveDStart, driveD, bridgeBack, pierGo, pierDue, pierIntent, pierFar, pierCut: it => PIER_CUT[it] || [], pierCutTxt, minRouteElOf: st => minRouteEl(st), /* v2.29 */ pylonInfo, pylonGoal, pylonDue, driveCStart, driveC, pylonBack, fenceMake, fenceRest, fortSwap, sideOf, elMaxOf, minRouteEl, spiderIntent, spiderSway, /* v2.28 */ raidGo, raidOk, raidInfo, raidP, driveBStart, driveB, farmBack, farmInfo, farmGoal, farmDue, stopReg, /* v2.27 */ isBig, hwyInfo, hwyGoal, driveGo, driveBack, hwyScan, armorFix, hwyDue, /* v2.26 */ cineSeen, cineFill, /* v2.25.2 */ panelSpread, seedInsert, cityLeave, walkDock, walkCamper, depotInfo, depotGoal, atCamper, depotDue, /* v2.25 */ decoBuy, potPlace, potPlant, potHarvest, potGrow, intInfo, intOpen, roofSeeds, /* v2.24.3 */ roofFitN, panelSpot, roofRe, roofPanels, /* v2.24.1 */ roofPreview, roofInfo, roofX, roofCost, roofShut, isBridge, roofLeft, panelGot, panelTake, roofSpring, pzWrench, landGoal13, check13, roofIntent, roofVane, /* v2.24 */ codexInfo, codexList, codexTab, codexBuild, seenAdd, seenFill, /* v2.23.1 */ hLootBody3, doorX, doorTake, bumperCraft, bumperOn, landGoal11, check11, gangHeads, junkIntent, tireDue4, doorNext, landDeliver2, /* v2.23 */ statInfo, /* v2.22.4 */ lootPut, /* v2.22.4 */ lootItems, lootLayout, lootSeen, lootTake, lootTakeAll, /* v2.22.3 */ boxItems, boxLayout, boxTake, boxTakeAll, gridFit, /* v2.22.2 */ bodyOpen, bodyTake, bodyTakeAll, bodyLayout, bodyName, hLootBody, /* v2.22.1 */ camperInfo, pzStart, pzTap, pzShuffle, pzCrew, pzBoard, pzBfs, pzSolved, pzTrace, pzReset, pzLit, pzMin, pzRotN, pzParts, /* v2.22.5 */ lootLeft, hLoot, tireLoad, engineDue, tireDue, landEw, /* v2.22 */ landGo, landInfo, scrapDeliver, landGoalNext, landOf, landHere, shutAdj, /* v2.21 */ pocketCap, fleeCost, slotInfo, slotSpin, reload, rvInfo, rvNeed, vSpawn, accUpInfo, accUpStart, redeem, atkInfo, ambInfo, ambWeapon, buyAmb, shopPin, buyN, buyMax, can, canS, intentHits, intentShow, dmgAfter, diceInfo, dicePre, diceRoll, diceClose, diceBest, upgradeStart, levelInfo, lvPick, storeUpInfo, storeUp, lvGain, lvDeath, startCombat, die, shopStock, openBox, boxInfo, equipAcc, unequipAcc, amberDrop, accOn: A, seaInfo4, lightLamp, challengeWhale, whaleInfo, seaInfo3, kelpBlocked, seaAdj, cutKelp, syncHelm, repairEngine, seaInfo2, upgradeLamp, intentHidden, shopOpen, seaInfo, setSail, voyage, submitMark, toggleLamp, ringBell, regionOpen, fogCalc, zoneOf, bossInfo, challengeBoss, todInfo, rest, nextGoal, starterDue, questInfo, questRun, tideInfo, flooded, exitCost, shipInfo, buildShip, eventInfo, eventAct, xboxes, openX, reserveSupply, cancelReserve, hasK, nestMsg, tierOf, reach, depthOf, clearLastRun, passiveInfo, submitPassive, checkPassives, boxesOf, placeItem, equipPack, craft, findSpot, fitsAt, dimsOf, area, bagCells, contDims, conts, norm, isPouch, pouchEmpty, D, ADJ, regionOf, swapTake, swapInfo, fits, deepBonus, riskOf, buyIntel, unlockMetro, checkGoal, newGame, startRun, move, search, take, drop, extract, combatAct, useItem, moveItem, sell, buy, equip, unequip, heal, upgrade, upgradeInfo, build, quest, deviceInfo, buildDevice, toggleLock, needs, distToExit, used, sellPrice, countBase, built, weapon, intentDmg, validate, save, load, stashCap };
+/* ===== v2.37 가이드 — 규칙 (업무-20261211-03 · 확정본 03_결과/기획서_리커버리_v2.37_길잡이_확정본_20261211.md · BOSS 관문 1 승인 2026-12-11) =====
+   (가) 가이드 미션 12개 · 잠금·해금: 저장 칸 st.gd(0~12, 올라가기만). gd가 없는 저장 = 전부 열림(예전 저장 · 세이브 팩 · 검사 도구 · 엔진 newGame).
+        새 게임은 화면의 튜토리얼 끝(tgFinish)에서만 gd = 0. 튜토리얼 연습 판(st.tm) · 관리자 쿠폰(gmApply가 gd를 지움)은 잠금 없음.
+        미션은 차례대로 하나씩 판정(앞 미션이 끝나야 다음) — 진행이 이미 앞서 있으면 한 번에 여러 개 넘어감 · 한 번 끝난 미션은 다시 안 잠김.
+        판정은 이미 있는 저장 값으로. 새 칸은 st.gdm 하나(갱도 탐사에서 실전 귀환 1번 = ⑧, gd가 있을 때만 생김).
+        잠긴 행동은 엔진이 거절(차례·코인 안 깎음 · 이유 글). 화면은 같은 이유 글을 🔒 단추(data-why)로.
+   (나) 길잡이: D.guide = 차수별 길잡이 표(줄마다 on · where · what · warn · ch). 1단계 1장(1~5차) · 2단계 6~34차 + 34차 뒤(지금 끝 글).
+        가이드 미션이 남아 있으면 미션 길잡이(D.gdG)를 먼저.
+   밸런스 숫자 · 물건 · 적 · 상자 · 차수 조건 · 실패 규칙은 안 건드림 */
+const GD_NUM = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫';
+D.gdM = [ /* 붙임 D (확정 · 12개). n = 미션 이름(「n」를 하면 열려요), open = 끝내면 열리는 것 */
+  { n: '실전에서 살아 돌아오기', open: '작업대 제작 · 도감', ok: st => !!st.fx },
+  { n: '회수꾼 배낭 메기', open: '의뢰 · 무전기', ok: st => (st.pack || 'sack') !== 'sack' },
+  { n: '의뢰 1개 끝내기', open: '무기 강화', ok: st => Object.values(st.quests || {}).some(v => v === true) },
+  { n: '무기 1번 강화하기', open: '시설 짓기', ok: st => gdUpDone(st) },
+  { n: '시설 1개 짓기', open: '마루의 해도', ok: st => Object.keys(D.facilities).some(f => built(st, f)) },
+  { n: '1차 목표 끝내기', open: '위층 패시브', ok: st => !!st.won },
+  { n: '갱도 승강기 고치기', open: '균사 갱도', ok: st => !!(st.unlocked && st.unlocked.metro) },
+  { n: '균사 갱도 다녀오기', open: '정찰대', ok: st => st.gdm === true || !!st.won2 },
+  { n: '2차 목표 끝내기', open: '가방·파우치 뽑기', ok: st => !!st.won2 },
+  { n: '3차 목표 끝내기', open: '봉인 상자 · 장신구', ok: st => !!st.won3 },
+  { n: '4차 목표 끝내기', open: '리볼버 뽑기', ok: st => !!st.won4 },
+  { n: '1장 보스 이기기', open: '가이드 끝 — 전부 열림', ok: st => !!st.won5 } ];
+/* 잠기는 기능 → 몇 번째 미션을 끝내야 열리는지 (붙임 B·D) */
+D.gdF = { craft: 1, codex: 1, quest: 2, upgrade: 3, build: 4, intel: 5, passive: 6, scout: 8, cargo: 9, sealed: 10, acc: 10, slot: 11 };
+D.gdFn = { craft: '작업대 제작', codex: '도감', quest: '의뢰 · 무전기', upgrade: '무기 강화', build: '시설 짓기', intel: '마루의 해도', passive: '위층 패시브', scout: '정찰대', cargo: '가방·파우치 뽑기', sealed: '봉인 상자', acc: '장신구', slot: '리볼버 뽑기' };
+function gdUpDone(st) { /* ④ 무기를 1번 강화함 = 가진 무기(리볼버 빼고) 가운데 2단계 이상이 있음 (1→2단계는 주사위판이 늘 성공) */
+  return [...(st.equip ? [st.equip] : []), ...(st.stash || []), ...(st.bag || []), ...(st.pocket || [])].some(it => it && D.items[it.k] && D.items[it.k].w && !D.items[it.k].w.rv && (it.lv || 1) >= 2); }
+function gdOn(st) { return !!st && typeof st === 'object' && typeof st.gd === 'number' && !st.tm && !st.gm && st.gd < D.gdM.length; }
+function gdWhy(st, f) { if (!gdOn(st)) return ''; const n = D.gdF[f]; if (!n || st.gd >= n) return '';
+  return `가이드 ${GD_NUM[n - 1]} 「${D.gdM[n - 1].n}」를 하면 열려요`; }
+function gdNeed(st, f) { const w = gdWhy(st, f); if (w) E(w); }
+function gdCheck(st) { const got = []; if (!gdOn(st)) return got;
+  while (st.gd < D.gdM.length && D.gdM[st.gd].ok(st)) { st.gd++; got.push(st.gd); const m = D.gdM[st.gd - 1];
+    log(st, st.gd >= D.gdM.length ? '🔓 가이드 끝! 모든 기능이 열렸어요' : `🔓 가이드 ${GD_NUM[st.gd - 1]} 「${m.n}」 끝 — ${m.open} 열렸어요`); }
+  if (st.gd >= D.gdM.length) delete st.gdm; return got; }
+function gdInfo(st) { if (!gdOn(st)) return { on: false, gd: typeof st.gd === 'number' ? st.gd : null, max: D.gdM.length };
+  const i = st.gd, m = D.gdM[i]; return { on: true, gd: i, max: D.gdM.length, n: m.n, open: m.open, num: GD_NUM[i],
+    locked: Object.keys(D.gdF).filter(f => st.gd < D.gdF[f]) }; }
+function gdValidate(st, bad) { if (st.gd !== undefined && !(Number.isInteger(st.gd) && st.gd >= 0 && st.gd <= D.gdM.length)) bad('가이드');
+  if (st.gdm !== undefined && (st.gdm !== true || typeof st.gd !== 'number')) bad('가이드 갱도'); }
+/* ---------- 길잡이 ---------- */
+const gdMat = m => Object.entries(m || {}).map(([k, n]) => `${D.items[k].n} ${n}`).join('·');
+function gdMiss(st, mats, coins) { const m = Object.entries(mats || {}).filter(([k, n]) => countBase(st, k) < n).map(([k, n]) => `${D.items[k].n} ${n - countBase(st, k)}`);
+  if (coins && st.coins < coins) m.push(`${coins - st.coins}코인`); return m.length ? m.join(' · ') + ' 모자라요' : ''; }
+function gdAt(k, r) { return Object.keys(D.nodes).filter(n => regionOf(n) === r && D.nodes[n].loot && D.nodes[n].loot[k]).map(n => D.nodes[n].n); } /* 재료가 나오는 지점 이름 */
+function gdWhere(st, mats, r, head) { const lack = Object.entries(mats || {}).filter(([k, n]) => countBase(st, k) < n).map(([k]) => k);
+  const at = []; for (const k of lack) for (const n of gdAt(k, r)) if (!at.includes(n)) at.push(n);
+  return at.length ? `${head} ${at.slice(0, 2).join('·')}` : ''; }
+const gdPackOwn = st => [...st.bag, ...st.stash].find(x => D.items[x.k] && D.items[x.k].pack);
+const gdWarnW = st => st.equip ? '' : `무기가 없어요 — ${landOf(st).mv ? '캠핑카 마루의 상점' : '갈매기호 상점'}에서 칼 (${D.shop.knife}코인)`; /* 4·5장은 캠핑카 안 상점 */
+const gdCity = '포자 숲 시가지', gdMetro = '균사 갱도', gdHarbor = '잠긴 항구';
+function gdFacNext(st, list) { const left = list.filter(f => !built(st, f)); return left.find(f => !gdMiss(st, D.facilities[f].mats, D.facilities[f].coins)) || left[0]; }
+function gdStarQ(st) { return D.goal2Quests.find(q => !st.quests[q]); }
+/* 차수 길잡이 표 — on(st)이 참인 첫 줄이 지금 단계. where/what/warn은 글 또는 st를 받는 함수. 1장 줄은 모두 !won5 (5차 뒤엔 다음 줄로) */
+D.guide = [
+  { k: 'p0', ch: '1차', on: st => !st.won5 && (st.pack || 'sack') === 'sack',
+    where: st => gdPackOwn(st) ? '장비 창 · 보관함' : gdWhere(st, D.craft.packF.mats, 'city', '🌲 시가지') || '등대 🔧 작업대 「제작」',
+    what: st => gdPackOwn(st) ? `${D.items[gdPackOwn(st).k].n} 「메기」` : `회수꾼 배낭 만들고 「메기」 (${gdMat(D.craft.packF.mats)} · ${D.craft.packF.coins}코인)`,
+    warn: st => gdPackOwn(st) ? '' : gdMiss(st, D.craft.packF.mats, D.craft.packF.coins) },
+  { k: 'p1', ch: '1차', on: st => !st.won5 && !st.won,
+    where: st => { const f = gdFacNext(st, D.goalFacilities), w = f ? gdWhere(st, D.facilities[f].mats, 'city', '🌲 시가지') : ''; return w || '등대 🔧 작업대 「시설」'; },
+    what: st => { const f = gdFacNext(st, D.goalFacilities), d = D.facilities[f]; return `시설 ${D.goalFacilities.filter(x => built(st, x)).length}/${D.goalFacilities.length} · ${d.n} 짓기 (${gdMat(d.mats)} · ${d.coins}코인)`; },
+    warn: st => { const f = gdFacNext(st, D.goalFacilities), d = D.facilities[f]; return gdMiss(st, d.mats, d.coins); } },
+  { k: 'p2a', ch: '2차', on: st => !st.won5 && !st.unlocked.metro,
+    where: st => gdWhere(st, D.metroUnlock.mats, 'city', '🌲 시가지') || '등대 📻 무전기(의뢰)',
+    what: `갱도 승강기 고치기 (${gdMat(D.metroUnlock.mats)} · ${D.metroUnlock.coins}코인)`,
+    warn: st => [st.fac.bench < D.metroUnlock.bench ? `작업대 ${D.metroUnlock.bench}단계 먼저` : '', gdMiss(st, D.metroUnlock.mats, D.metroUnlock.coins)].filter(Boolean).join(' · ') },
+  { k: 'p2b', ch: '2차', on: st => !st.won5 && !st.won2,
+    where: st => { const q = gdStarQ(st), d = D.quests[q]; if (questInfo(st).find(x => x.q === q).ready) return '등대 📻 무전기(의뢰)'; return gdWhere(st, d.mats, 'metro', '⛏️ 갱도') || '등대 📻 무전기(의뢰)'; },
+    what: st => { const q = gdStarQ(st), d = D.quests[q], x = questInfo(st).find(y => y.q === q); return `★ 의뢰 ${D.goal2Quests.filter(y => st.quests[y]).length}/${D.goal2Quests.length} · 「${d.n}」 ${gdMat(d.mats)}${x.ready ? ' → 「완료」' : ''}`; },
+    warn: st => { const x = questInfo(st).find(y => y.q === gdStarQ(st)); return x && x.noRoom ? `보관함 ${x.noRoom}칸을 비워요` : ''; } },
+  { k: 'p3', ch: '3차', on: st => !st.won5 && !st.won3,
+    where: st => { const i = deviceInfo(st); return gdWhere(st, i.mats, 'metro', '⛏️ 갱도') || gdWhere(st, i.mats, 'city', '🌲 시가지') || '등대 🔧 작업대 「정화 장치」'; },
+    what: st => { const i = deviceInfo(st); return `정화 장치 ${i.stage}/${D.device.length} · ${i.n} (${gdMat(i.mats)} · ${i.coins}코인)`; },
+    warn: st => { const i = deviceInfo(st); return i.alt && i.alt.lack ? '' : gdMiss(st, i.mats, i.coins); } },
+  { k: 'p4a', ch: '4차', on: st => !st.won5 && !st.unlocked.harbor,
+    where: st => gdWhere(st, D.quests.q15.mats, 'city', '🌲 시가지') || gdWhere(st, D.quests.q15.mats, 'metro', '⛏️ 갱도') || '등대 📻 무전기(의뢰)',
+    what: `의뢰 「${D.quests.q15.n}」 (${gdMat(D.quests.q15.mats)}) → 잠긴 항구 열기`, warn: st => gdMiss(st, D.quests.q15.mats, 0) },
+  { k: 'p4b', ch: '4차', on: st => !st.won5 && !st.won4,
+    where: st => { const s = D.ship[st.ship || 0], pk = Object.keys(s.mats).find(k => Object.values(D.partAt).includes(k) && countBase(st, k) < s.mats[k]), pn = pk && Object.keys(D.partAt).find(n => D.partAt[n] === pk);
+      return pn ? `🌊 잠긴 항구 ${D.nodes[pn].n} (첫 조사)` : gdWhere(st, s.mats, 'harbor', '🌊 항구') || '등대 🔧 작업대 「배 수리」'; },
+    what: st => { const s = D.ship[st.ship || 0]; return `배 수리 ${st.ship || 0}/${D.ship.length} · ${s.n} (${gdMat(s.mats)} · ${s.coins}코인)`; },
+    warn: st => { const s = D.ship[st.ship || 0]; return gdMiss(st, s.mats, s.coins); } },
+  { k: 'p5', ch: '5차', on: st => !st.won5,
+    where: () => `🌊 잠긴 항구 ${D.nodes[D.boss.node].n}`, what: '밀물지기에게 「도전」', warn: st => gdWarnW(st) } ];
+/* ---------- 2단계: 6~34차 (붙임 A · 개발본 seaGoalNext · landGoal* · depotGoal · hwyGoal~motherGoal과 같은 저장 값으로 단계를 가림 · 새 저장 칸 없음) ---------- */
+const gdRo = t => { const c = String(t).replace(/[^가-힣]/g, '').slice(-1), b = c ? (c.charCodeAt(0) - 0xAC00) % 28 : 0; return t + (b && b !== 8 ? '으로' : '로'); }; /* 받침 있으면 「으로」(ㄹ 받침은 「로」) */
+const gdNN = id => D.nodes[id].n, gdRN = k => D.regions[k].n, gdNight = st => st.tod === 1;
+const gdPz = (k, nm) => `${nm} 달기 (${gdMat(D.pz[k].mats)}) + 퍼즐`, gdBench = '🚐 캠핑카 작업판';
+const gdGo = need => st => { const el = landN(st, 'el'); return [gdNight(st) ? '' : '낮이에요 — 밤에만 출발해요', el < need ? `전기 ${el}/${need} — 낮에 패널 펼치기` : ''].filter(Boolean).join(' · '); };
+const gdSeaCh = st => { const s = seaOf(st); return s.cleared < 4 ? '6차' : (s.cleared < 7 || !s.engine) ? '7차' : '8차'; };
+const gdLandCh = st => { const L = landOf(st); return !L.frame ? '9차' : !L.p10 ? '10차' : !L.p11 ? '11차' : !L.p12 ? '12차' : !L.p13 ? '13차' : !L.dbk ? '14차' : !L.p15 ? '15차' : '16차'; };
+const gdL17 = st => { const a = landN(st, 'ha'), l = landN(st, 'hl'); return a < 2 && (a <= l || l === 2) ? 'a' : 'l'; };
+const gdL23 = st => { const L = landOf(st), w = landN(st, 'wb'); return w === 2 ? 'p' : L.pbk ? 'w' : w === 0 ? 'w' : 'p'; }; /* 작업대 2단계(0·1·2) vs 다리지기(0·1) — 덜 끝난 쪽 */
+const gdEng = st => gdMiss(st, D.engineUp.mats, D.engineUp.coins);
+D.guide.push(
+  { k: 's0', ch: '6차', on: st => !seaOf(st).on, where: '등대 밖 갈매기호', what: '「바다로 출항」 (반나절)' },
+  { k: 's1', ch: gdSeaCh, on: st => !seaOf(st).won8 && holds(st, 'seamark'), where: '⚓ 갑판 조타실', what: '「항로 표지 내기」' },
+  { k: 's2', ch: '7차', on: st => !seaOf(st).won8 && seaOf(st).cleared >= 7 && !seaOf(st).engine,
+    where: st => !gdEng(st) || (countBase(st, 'fuel') >= 2 && countBase(st, 'drillbit') >= 1) ? '⚓ 갑판 조타실' : `🌊 ${gdRN('z7')} ${countBase(st, 'fuel') < 2 ? gdNN('Z7C') : gdNN('Z7F')}`,
+    what: `갈매기호 엔진 고치기 (${gdMat(D.engineUp.mats)} · ${D.engineUp.coins}코인)`, warn: gdEng },
+  { k: 's3', ch: '8차', on: st => !seaOf(st).won8 && seaOf(st).cleared >= 9,
+    where: st => seaOf(st).at === 10 ? `🌊 ${gdRN('z10')} ${gdNN('Z10E')}` : '⚓ 갑판 조타실', what: st => seaOf(st).at === 10 ? '안개고래에게 「도전」' : `${gdRo(gdRN('z10'))} 출항`, warn: st => gdWarnW(st) },
+  { k: 's4', ch: gdSeaCh, on: st => !seaOf(st).won8 && seaOf(st).at <= seaOf(st).cleared, where: '⚓ 갑판 조타실', what: st => `${gdRo(gdRN('z' + (seaOf(st).cleared + 1)))} 출항` },
+  { k: 's5', ch: gdSeaCh, on: st => !seaOf(st).won8, where: st => `🌊 ${gdRN('z' + seaOf(st).at)}`,
+    what: st => seaOf(st).at === 7 && !seaOf(st).engine && gdEng(st) ? `📍 표지 · ${gdNN('Z7C')}(연료통)·${gdNN('Z7F')}(시추 날)` : '📍 항로 표지 칸을 조사하고 「귀환」' },
+  { k: 'l0', ch: '9차', on: st => !landOf(st).on, where: '⚓ 갑판 조타실', what: '「본토 항구로 (3장)」 (반나절)' },
+  { k: 'l1', ch: gdLandCh, on: st => !landOf(st).here && !landOf(st).mv, where: '⚓ 갑판 조타실', what: '「본토 항구로 (3장)」 돌아가기' },
+  { k: 'l9a', ch: '9차', on: st => !landOf(st).shut, where: `⚓ ${gdRN('camp')} ${gdNN('L2D')}·${gdNN('L2E')}`, what: '전시장 셔터 열기 (배터리 1 또는 손으로 감기)',
+    warn: st => countBase(st, 'battery') ? '' : `배터리는 ${gdNN('L2B')} 상자 — 없으면 손으로 (기력 5)` },
+  { k: 'l9b', ch: '9차', on: st => !landOf(st).frame, where: `⚓ ${gdRN('camp')} ${gdNN('L2F')}`, what: '열린 전시장 조사하기' },
+  { k: 'l10', ch: '10차', on: st => !landOf(st).p10,
+    where: st => { const e = landN(st, 'eng'); return e === 1 ? `⚓ 부두 ${gdBench}` : `🔧 ${gdRN('garage')} ${e === 0 ? gdNN('L3F') : gdNN('L3D')}`; },
+    what: st => { const e = landN(st, 'eng'); return e === 1 ? gdPz('engine', '엔진') : e === 0 ? '리프트 위 차에서 엔진 떼어 오기 (기력 4)' : `타이어 가게 조사하기 (타이어 ${landN(st, 'tire')}/2)`; },
+    warn: st => landN(st, 'eng') === 1 ? gdMiss(st, D.pz.engine.mats, 0) : '' },
+  { k: 'l11', ch: '11차', on: st => !landOf(st).p11,
+    where: st => landN(st, 'tire') > landN(st, 'ti') ? `⚓ 부두 ${gdBench}` : `🚙 ${gdRN('junk')} ${gdNN('L4C')}`,
+    what: st => landN(st, 'tire') > landN(st, 'ti') ? `타이어 달기 (${landN(st, 'ti')}/4) + 퍼즐` : `타이어 모으기 (${landN(st, 'tire')}/4) · 패거리 첫 처치도` },
+  { k: 'l12', ch: '12차', on: st => !landOf(st).p12,
+    where: st => landN(st, 'dg') !== landN(st, 'di') ? `⚓ 부두 ${gdBench}` : `🚙 ${gdRN('junk')} ${gdNN('L4D')}·${gdNN('L4F')}`,
+    what: st => landN(st, 'dg') !== landN(st, 'di') ? `문 달기 (${popc(landN(st, 'di'))}/3) + 퍼즐` : `문 3개 (${popc(landN(st, 'di'))}/3) — 앞문 2 · 출입문은 막사의 두목` },
+  { k: 'l13', ch: '13차', on: st => !landOf(st).p13,
+    where: st => panelGot(st) > landN(st, 'pi') ? `⚓ 부두 ${gdBench}` : `🏙️ ${gdRN('roof')} 네 옥상`,
+    what: st => panelGot(st) > landN(st, 'pi') ? `태양광 패널 달기 (${landN(st, 'pi')}/8) + 퍼즐` : `태양광 패널 모으기 (${panelGot(st)}/8) · 옥상마다 2장` },
+  { k: 'l14', ch: '14차', on: st => !landOf(st).dbk, where: `⚡ ${gdRN('depot')} ${gdNN('L6H')}`, what: () => `${D.bossName} 쓰러뜨리기 (고무장화·접지봉이 도와요)`, warn: st => gdWarnW(st) },
+  { k: 'l15', ch: '15차', on: st => !landOf(st).p15,
+    where: st => landN(st, 'cb') === 1 ? `⚓ 부두 ${gdBench}` : `⚡ ${gdRN('depot')} ${gdNN('L6H')}`,
+    what: st => landN(st, 'cb') === 1 ? gdPz('cbat', '자동차 배터리') : '자동차 배터리를 배낭에 넣어 「귀환」', warn: st => landN(st, 'cb') === 1 ? gdMiss(st, D.pz.cbat.mats, 0) : '' },
+  { k: 'l16', ch: '16차', on: st => !landOf(st).mv,
+    where: st => !landOf(st).sin ? gdBench : landN(st, 'el') < D.elRun ? '🚐 캠핑카 (낮)' : '🚐 캠핑카 운전석 (밤)',
+    what: st => !landOf(st).sin ? '「3장 씨눈 끼우기」' : landN(st, 'el') < D.elRun ? `☀️ 패널 펼치기 (전기 ${landN(st, 'el')}/${D.elRun})` : '불 끄고 도시 빠져나가기 (첫 출발)',
+    warn: st => !landOf(st).sin ? '' : landN(st, 'el') < D.elRun ? (gdNight(st) ? '밤이에요 — 패널은 낮에 펼쳐요' : '') : (gdNight(st) ? '' : '낮이에요 — 밤에만 출발해요') },
+  { k: 'h16', ch: '16차', on: st => !landOf(st).p16, where: '🚐 운전석 🗺️ 4장 지도', what: `밤에 ${gdRo(gdRN('hwy'))} 출발`, warn: gdGo(D.hwy.elGo) },
+  { k: 'h17', ch: '17차', on: st => !landOf(st).p17,
+    where: st => { const a = gdL17(st) === 'a', v = landN(st, a ? 'ha' : 'hl'); return v === 1 ? gdBench : `🅿️ 휴게소 ${a ? gdNN('L7F') + ' 「철판 더미」' : gdNN('L7G')}`; },
+    what: st => { const a = gdL17(st) === 'a', v = landN(st, a ? 'ha' : 'hl'), n = (landN(st, 'ha') === 2) + (landN(st, 'hl') === 2);
+      return (v === 1 ? gdPz(a ? 'aplate' : 'slight', a ? '장갑판' : '탐조등') : a ? '장갑판 떼어 오기 (기력 4)' : '내려놓은 탐조등 가져오기 (밤엔 위험 +1)') + ` · 갈래 ${n}/2`; },
+    warn: st => { const a = gdL17(st) === 'a'; return landN(st, a ? 'ha' : 'hl') === 1 ? gdMiss(st, D.pz[a ? 'aplate' : 'slight'].mats, 0) : ''; } },
+  { k: 'h18', ch: '18차', on: st => !landOf(st).p18, where: '🅿️ 휴게소 🗺️ 4장 지도', what: `밤에 ${gdRo(gdRN('farm'))} 출발`, warn: gdGo(D.farm.elBase) },
+  { k: 'h19', ch: '19차', on: st => !landOf(st).p19, where: st => landN(st, 'fr') === 1 ? gdBench : `🌾 ${gdNN('L8G')} 「화물 트럭 적재함」`,
+    what: st => landN(st, 'fr') === 1 ? gdPz('rbox', '지붕 짐칸') : '지붕 짐칸 떼어 오기 (기력 4)', warn: st => landN(st, 'fr') === 1 ? gdMiss(st, D.pz.rbox.mats, 0) : '' },
+  { k: 'h20', ch: '20차', on: st => !landOf(st).p20, where: '🌾 곡물 창고 🗺️ 4장 지도', what: `밤에 ${gdRo(gdRN('pylon'))} 출발`, warn: gdGo(D.pylon.elBase) },
+  { k: 'h21', ch: '21차', on: st => !landOf(st).p21, where: st => landN(st, 'xb') === 1 ? gdBench : `⚡ ${gdNN('L9F')} 「축전지 랙」`,
+    what: st => landN(st, 'xb') === 1 ? gdPz('xbat', '보조 배터리') : '보조 배터리 떼어 오기 (기력 4)', warn: st => landN(st, 'xb') === 1 ? gdMiss(st, D.pz.xbat.mats, 0) : '' },
+  { k: 'h22', ch: '22차', on: st => !landOf(st).p22, where: '⚡ 송전탑 🗺️ 4장 지도', what: `밤에 ${gdRo(gdRN('bridge'))} 출발`, warn: gdGo(D.bridge.elBase) },
+  { k: 'h23', ch: st => gdL23(st) === 'w' ? '23차' : '24차', on: st => !(landOf(st).p23 && landOf(st).p24),
+    where: st => gdL23(st) === 'p' ? `🌉 밤 ${gdNN('L10G')}` : landN(st, 'wb') === 1 ? gdBench : `🌉 ${gdNN('L10F')} 「접힌 작업대」`,
+    what: st => gdL23(st) === 'p' ? `${D.pierName}에게 「도전」 (그 밤엔 이동 못 해요)` : landN(st, 'wb') === 1 ? gdPz('fbench', '접이 작업대') : '접이 작업대 접어 오기 (기력 4)',
+    warn: st => gdL23(st) === 'p' ? (gdWarnW(st) || (gdNight(st) ? '' : '낮엔 물안개뿐 — 밤에 들어가요')) : landN(st, 'wb') === 1 ? gdMiss(st, D.pz.fbench.mats, 0) : '' },
+  { k: 'h25', ch: '25차', on: st => !landOf(st).p25, where: '🌉 다리 🗺️ 4장 지도', what: `밤에 ${gdRo(gdRN('pass'))} 출발`, warn: gdGo(D.pass.elBase) },
+  { k: 'h26', ch: '26차', on: st => !landOf(st).p26, where: st => landN(st, 'pm') === 1 ? gdBench : `⛰️ ${gdNN('L11F')} 「차량용 장비 거치대」`,
+    what: st => landN(st, 'pm') === 1 ? gdPz('pmount', '정화 장치 받침') : '정화 장치 받침 떼어 오기 (기력 4)', warn: st => landN(st, 'pm') === 1 ? gdMiss(st, D.pz.pmount.mats, 0) : '' },
+  { k: 'h27', ch: '27차', on: st => !landOf(st).p27, where: st => landOf(st).s4in ? `⛰️ 밤 검문소 → ${gdNN('L11H').split(' ')[0]}` : gdBench,
+    what: st => landOf(st).s4in ? '「고갯마루로 올라가기」 → 「정화 장치 켜기」' : '「🌱 4장 씨눈 끼우기」',
+    warn: st => landOf(st).s4in ? [gdNight(st) ? '' : '낮이에요 — 밤에만 올라가요', landN(st, 'el') < D.pass.topEl ? `전기 ${landN(st, 'el')}/${D.pass.topEl} — 낮에 패널 펼치기` : ''].filter(Boolean).join(' · ') : '' },
+  { k: 'h28', ch: '28차', on: st => !landOf(st).p28, where: '⛰️ 검문소 🗺️ 지도', what: `밤에 ${gdRo(gdRN('lodge'))} 출발`, warn: gdGo(D.lodge.elBase) },
+  { k: 'h29', ch: '29차', on: st => !landOf(st).p29, where: st => landN(st, 'lj') === 1 ? gdBench : `🛖 ${gdNN('L12F')} 「지게 걸이」`,
+    what: st => landN(st, 'lj') === 1 ? gdPz('jige', '장치 지게') : '장치 지게 가져오기', warn: st => landN(st, 'lj') === 1 ? gdMiss(st, D.pz.jige.mats, 0) : '' },
+  { k: 'h30', ch: '30차', on: st => !landOf(st).p30, where: '🛖 산장 🗺️ 지도', what: `밤에 ${gdRo(gdRN('cordon'))} 출발`, warn: gdGo(D.cordon.elBase) },
+  { k: 'h31', ch: '31차', on: st => !landOf(st).p31, where: `🚧 봉쇄선 ${gdBench}`, what: `「🛑 캠핑카 세우고 장치 내리기」 · 🔋 팩 채우기 (전기 ${D.cordon.fill})`,
+    warn: st => landOf(st).s4in && landN(st, 'lj') === 2 ? '' : '씨눈과 장치 지게를 단 정화 장치가 있어야 해요' },
+  { k: 'hdl', ch: st => !landOf(st).p32 ? '32차' : !landOf(st).p33 ? '33차' : '34차', on: st => !landOf(st).p34 && !!landOf(st).dl, where: st => `🌑 ${gdRN('mland')} ${gdNN(landOf(st).dl)}`, what: '남은 정화 장치 먼저 줍기', warn: st => gdNight(st) ? '낮에만 들어가요' : '' },
+  { k: 'h32', ch: '32차', on: st => !landOf(st).p32, where: '🚧 봉쇄선 캠핑카', what: `낮에 「${gdRN('mland')} 출발」 (걸어서)`, warn: st => gdWarnW(st) || (gdNight(st) ? '밤이에요 — 낮에만 들어가요' : '') },
+  { k: 'h33', ch: '33차', on: st => !landOf(st).p33, where: `🌑 ${gdNN('L14G')}`, what: '🔋 팩 켜고 다가가기 또는 덩굴손 쓰러뜨리기', warn: st => gdWarnW(st) },
+  { k: 'h34', ch: '34차', on: st => !landOf(st).p34, where: `🌑 ${gdNN('L14H')}`, what: '장치 메고 「도전」 → 제압 → 「정화 장치 켜기」', warn: st => gdWarnW(st) },
+  { k: 'end', ch: '34차 끝', on: () => true, where: '', what: st => motherGoal(st, '').d, title: st => motherGoal(st, '').t } );
+/* 가이드 미션 길잡이 — 글(키 이름)이면 차수 길잡이 표의 그 줄을 씀 (②·⑥·⑦·⑨~⑫는 차수 목표와 같음 · 배낭을 잃어도 미션 글이 바뀌지 않게 줄을 정해 둠) */
+D.gdG = [
+  { where: `🚪 탐사 출구 → ${gdCity}`, what: '물건을 줍고 출구에서 「귀환」' },
+  'p0',
+  { where: st => { const x = questInfo(st).find(y => y.ready); return x ? '등대 📻 무전기(의뢰)' : gdWhere(st, (gdQ3(st) || {}).mats, 'city', '🌲 시가지') || '등대 📻 무전기(의뢰)'; },
+    what: st => { const x = questInfo(st).find(y => y.ready); if (x) return `「${x.n}」 「완료」 누르기`; const q = gdQ3(st); return q ? `「${q.n}」 ${q.mats ? gdMat(q.mats) : questCond(q)} → 「완료」` : '조건을 채운 의뢰의 「완료」'; } },
+  { where: '등대 🔧 작업대 「무기 강화」', what: `무기를 1번 강화 (${D.wUp.coins[1]}코인)`,
+    warn: st => st.equip && isRv(st.equip) ? '리볼버는 강화가 안 돼요 — 다른 무기를 장착해요' : gdWarnW(st) || (st.coins < D.wUp.coins[1] ? `${D.wUp.coins[1] - st.coins}코인 모자라요` : '') },
+  { where: '등대 🔧 작업대 「시설」', what: st => { const f = gdFacNext(st, Object.keys(D.facilities).filter(x => x !== 'scout')), d = D.facilities[f]; return `${d.n} 짓기 (${gdMat(d.mats)} · ${d.coins}코인)`; },
+    warn: st => { const f = gdFacNext(st, Object.keys(D.facilities).filter(x => x !== 'scout')), d = D.facilities[f]; return gdMiss(st, d.mats, d.coins); } },
+  'p1', 'p2a',
+  { where: `🚪 탐사 출구 → ${gdMetro}`, what: '갱도를 탐사하고 살아서 「귀환」', warn: st => gdWarnW(st) },
+  'p2b', 'p3', 'p4a|p4b', 'p5' ];
+function gdQ3(st) { /* ③에 쓸 쉬운 의뢰: 시가지 의뢰 가운데 안 끝난 것(시설 조건이 없는 것 먼저) */
+  const L = Object.entries(D.quests).filter(([q, d]) => d.grp === 'city' && !st.quests[q] && !d.after3); const x = L.find(([, d]) => d.mats) || L.find(([, d]) => !d.cond) || L[0]; return x ? D.quests[x[0]] : null; }
+const gdTxt = (v, st) => { try { return (typeof v === 'function' ? v(st) : v) || ''; } catch (e) { return ''; } };
+const gdRowK = (st, ks) => { const L = ks.split('|').map(k => D.guide.find(r => r.k === k)).filter(Boolean); return L.find(r => r.on(st)) || L[L.length - 1] || null; };
+function guideRow(st) { return D.guide.find(r => r.on(st)) || null; }
+function guideNav(st) { /* 지금 보여 줄 길잡이 { mission, title, where, what, warn, open, ch, k } · 1~34차 + 34차 뒤(지금 끝 글 그대로) */
+  if (!st || st.tm) return null; const row = guideRow(st), info = gdInfo(st);
+  const warnOf = src => gdWarnW(st) || gdTxt(src.warn, st); /* 무기가 없으면 어느 단계든 그 줄 하나만 먼저 (폰 2줄 안) */
+  if (info.on) { const g = D.gdG[info.gd], src = typeof g === 'string' ? gdRowK(st, g) : g || row; if (!src) return null;
+    return { mission: info.gd + 1, max: info.max, title: `🧭 가이드 ${info.gd + 1}/${info.max} · ${info.n}`, where: gdTxt(src.where, st), what: gdTxt(src.what, st), warn: warnOf(src), open: info.gd + 1 >= info.max ? '전부 열림 (가이드 끝)' : info.open, ch: row ? gdTxt(row.ch, st) : '' }; }
+  if (!row) return null;
+  const ch = gdTxt(row.ch, st); if (row.k === 'end') return { mission: 0, title: gdTxt(row.title, st), where: '', what: gdTxt(row.what, st), warn: '', open: '', ch, k: row.k };
+  return { mission: 0, title: `📌 지금 목표 · ${ch}`, where: gdTxt(row.where, st), what: gdTxt(row.what, st), warn: warnOf(row), open: '', ch, k: row.k }; }
+root.SurvEngine = { gdOn, gdWhy, gdCheck, gdInfo, guideNav, guideRow, /* v2.37 */ endingInfo, endingSee, /* v2.35 */ motherInfo, motherGoal, motherGo, motherSeal, motherIntent, motherCut: it => MOTHER_CUT[it] || [], motherCutTxt, /* v2.34 */ mlandInfo, mlandGoal, mlandPick, mlandGuard, tenIntent, /* v2.33 */ cordonInfo, cordonGoal, cordonDue, driveGStart, driveG, cordonBack, cordonFill, cordonDown, packOn, bugIntent, recRead, /* v2.32 */ lodgeInfo, lodgeGoal, lodgeDue, driveFStart, driveF, lodgeBack, catIntent, /* v2.31 */ passInfo, passGoal, passDue, driveEStart, driveE, passBack, passFilter, seed4Insert, passTop, passEnd, deerIntent, deerCut: () => deerCuts(), deerCutTxt: () => deerCutTxt('dswell'), /* v2.30 */ bridgeInfo, bridgeGoal, bridgeDue, driveDStart, driveD, bridgeBack, pierGo, pierDue, pierIntent, pierFar, pierCut: it => PIER_CUT[it] || [], pierCutTxt, minRouteElOf: st => minRouteEl(st), /* v2.29 */ pylonInfo, pylonGoal, pylonDue, driveCStart, driveC, pylonBack, fenceMake, fenceRest, fortSwap, sideOf, elMaxOf, minRouteEl, spiderIntent, spiderSway, /* v2.28 */ raidGo, raidOk, raidInfo, raidP, driveBStart, driveB, farmBack, farmInfo, farmGoal, farmDue, stopReg, /* v2.27 */ isBig, hwyInfo, hwyGoal, driveGo, driveBack, hwyScan, armorFix, hwyDue, /* v2.26 */ cineSeen, cineFill, /* v2.25.2 */ panelSpread, seedInsert, cityLeave, walkDock, walkCamper, depotInfo, depotGoal, atCamper, depotDue, /* v2.25 */ decoBuy, potPlace, potPlant, potHarvest, potGrow, intInfo, intOpen, roofSeeds, /* v2.24.3 */ roofFitN, panelSpot, roofRe, roofPanels, /* v2.24.1 */ roofPreview, roofInfo, roofX, roofCost, roofShut, isBridge, roofLeft, panelGot, panelTake, roofSpring, pzWrench, landGoal13, check13, roofIntent, roofVane, /* v2.24 */ codexInfo, codexList, codexTab, codexBuild, seenAdd, seenFill, /* v2.23.1 */ hLootBody3, doorX, doorTake, bumperCraft, bumperOn, landGoal11, check11, gangHeads, junkIntent, tireDue4, doorNext, landDeliver2, /* v2.23 */ statInfo, /* v2.22.4 */ lootPut, /* v2.22.4 */ lootItems, lootLayout, lootSeen, lootTake, lootTakeAll, /* v2.22.3 */ boxItems, boxLayout, boxTake, boxTakeAll, gridFit, /* v2.22.2 */ bodyOpen, bodyTake, bodyTakeAll, bodyLayout, bodyName, hLootBody, /* v2.22.1 */ camperInfo, pzStart, pzTap, pzShuffle, pzCrew, pzBoard, pzBfs, pzSolved, pzTrace, pzReset, pzLit, pzMin, pzRotN, pzParts, /* v2.22.5 */ lootLeft, hLoot, tireLoad, engineDue, tireDue, landEw, /* v2.22 */ landGo, landInfo, scrapDeliver, landGoalNext, landOf, landHere, shutAdj, /* v2.21 */ pocketCap, fleeCost, slotInfo, slotSpin, reload, rvInfo, rvNeed, vSpawn, accUpInfo, accUpStart, redeem, atkInfo, ambInfo, ambWeapon, buyAmb, shopPin, buyN, buyMax, can, canS, intentHits, intentShow, dmgAfter, diceInfo, dicePre, diceRoll, diceClose, diceBest, upgradeStart, levelInfo, lvPick, storeUpInfo, storeUp, lvGain, lvDeath, startCombat, die, shopStock, openBox, boxInfo, equipAcc, unequipAcc, amberDrop, accOn: A, seaInfo4, lightLamp, challengeWhale, whaleInfo, seaInfo3, kelpBlocked, seaAdj, cutKelp, syncHelm, repairEngine, seaInfo2, upgradeLamp, intentHidden, shopOpen, seaInfo, setSail, voyage, submitMark, toggleLamp, ringBell, regionOpen, fogCalc, zoneOf, bossInfo, challengeBoss, todInfo, rest, nextGoal, starterDue, questInfo, questRun, tideInfo, flooded, exitCost, shipInfo, buildShip, eventInfo, eventAct, xboxes, openX, reserveSupply, cancelReserve, hasK, nestMsg, tierOf, reach, depthOf, clearLastRun, passiveInfo, submitPassive, checkPassives, boxesOf, placeItem, equipPack, craft, findSpot, fitsAt, dimsOf, area, bagCells, contDims, conts, norm, isPouch, pouchEmpty, D, ADJ, regionOf, swapTake, swapInfo, fits, deepBonus, riskOf, buyIntel, unlockMetro, checkGoal, newGame, startRun, move, search, take, drop, extract, combatAct, useItem, moveItem, sell, buy, equip, unequip, heal, upgrade, upgradeInfo, build, quest, deviceInfo, buildDevice, toggleLock, needs, distToExit, used, sellPrice, countBase, built, weapon, intentDmg, validate, save, load, stashCap };
 // v2.1 배낭이 바뀌는 행동 뒤에는 잠수 헬멧을 지녔는지 바로 맞춤 [전략실장]
 for (const k of ['take', 'swapTake', 'drop', 'moveItem', 'combatAct', 'useItem', 'search', 'move', 'openX', 'eventAct']) { const f0 = root.SurvEngine[k]; root.SurvEngine[k] = function (st) { try { return f0.apply(this, arguments); } finally { if (st && st.run) syncHelm(st); } }; }
+/* v2.37 가이드 미션: 엔진 행동이 끝날 때마다 판정 (gd 없는 저장은 그냥 지나감) */ for (const k of Object.keys(root.SurvEngine)) { const f0 = root.SurvEngine[k]; if (typeof f0 !== 'function' || ['load', 'save', 'newGame', 'validate', 'can', 'canS', 'gdCheck', 'gdOn', 'gdWhy', 'gdInfo', 'guideNav', 'guideRow'].includes(k)) continue;
+  root.SurvEngine[k] = function (st) { try { return f0.apply(this, arguments); } finally { if (st && typeof st === 'object' && typeof st.gd === 'number' && gdOn(st)) { const got = gdCheck(st); if (got.length && k === 'extract' && st.lastRun && !st.lastRun.dead) st.lastRun.gdN = (st.lastRun.gdN || []).concat(got); } } }; }
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 
@@ -4775,7 +4973,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function toast(m) { $('#toast').innerHTML = `<div class="toast">${esc(m)}</div>`; clearTimeout(toast.t); toast.t = setTimeout(() => $('#toast').innerHTML = '', 2400); }
 function persist() { try { localStorage.setItem(KEY, G.save(st)); } catch (e) { toast('저장 실패: 이 브라우저에서는 저장이 안 돼요'); } }
-function act(fn, tag, snd) { const cn0 = cineNow(), had = !!st.combat, pb = Object.keys(st.passives || {}).length; let ok = true; try { fn(); if (tag) { st.tut = st.tut || {}; st.tut[tag] = true; } } catch (e) { ok = false; toast(e.game ? e.message : '오류: ' + e.message); } if (ok && snd) SND.sfx(typeof snd === 'function' ? snd() : snd); /* v2.17 함수면 행동 뒤에 고름 */ if (ok && !had && st.combat && !quietFoe) SND.sfx('S3'); quietFoe = false; if (Object.keys(st.passives || {}).length > pb) toast('🧬 새 패시브를 얻었어요! 거점의 패시브 화면에서 확인'); persist(); render(); cineAfter(cn0); /* v2.25.2 */ }
+function act(fn, tag, snd) { const cn0 = cineNow(), had = !!st.combat, pb = Object.keys(st.passives || {}).length; let ok = true; try { fn(); if (tag) { st.tut = st.tut || {}; st.tut[tag] = true; } } catch (e) { ok = false; toast(e.game ? e.message : '오류: ' + e.message); } if (ok && snd) SND.sfx(typeof snd === 'function' ? snd() : snd); /* v2.17 함수면 행동 뒤에 고름 */ if (ok && !had && st.combat && !quietFoe) SND.sfx('S3'); quietFoe = false; if (Object.keys(st.passives || {}).length > pb) toast(G.gdWhy && G.gdWhy(st, 'passive') ? '🧬 새 패시브를 얻었어요! (패시브 화면은 가이드 ⑥ 뒤에 열려요)' : '🧬 새 패시브를 얻었어요! 거점의 패시브 화면에서 확인'); /* v2.37 잠긴 동안엔 화면 이름 빼기 */ persist(); render(); cineAfter(cn0); /* v2.25.2 */ }
 /* v2.25.2 챕터 시네마틱 */ const cineNow = () => G.cineSeen(st).join('');
 function cineAfter(c0) { const k = G.cineSeen(st).find(x => !c0.includes(x)); if (k && window.__recCine) window.__recCine(k); }
 function cineReHtml() { const L = G.cineSeen(st), can = !!window.__recCine;
@@ -5070,7 +5268,7 @@ function deadHtml(L) {
     if (L.toSt.length) h += `<div class="muted">전술 조끼 배낭의 늘어난 주머니 칸에 있던 ${L.toSt.map(x => nmv((x))).join(', ')}은(는) 보관함으로 옮겼어요</div>`;
   }
   h += `<div class="rsub">탐사 기록</div><div class="muted">들른 곳 ${L.visited}곳${L.kills === null ? '' : ` · 쓰러뜨린 적 ${L.kills}`} · 마지막 위험 ${L.risk}</div>`;
-  return h + '<div class="btns"><button class="pri" data-a="rclose" style="min-height:52px;font-size:18px">거점으로</button></div></div>';
+  return h + (typeof gdDeadHtml === 'function' ? gdDeadHtml(L) : '') /* v2.37 */ + '<div class="btns"><button class="pri" data-a="rclose" style="min-height:52px;font-size:18px">거점으로</button></div></div>';
 }
 function stashView(title, where, sub, btns) {
   const arr = st[where];
@@ -5121,6 +5319,7 @@ function resultHtml() {
   let h = `<div class="dim rdim"></div><div class="rmodal rok" role="dialog" aria-label="귀환 결과">${RA.I_runok ? `<img class="rico" src="${RA.I_runok}" alt="">` : ''}<div class="rhead rbighead">${L.practice ? '🧭 연습 귀환' : '✅ 귀환 성공'}</div>${L.half === 'night' ? '<div class="muted" style="text-align:center">🌙 돌아오니 밤이 됐어요</div>' : L.half === 'day' ? `<div class="muted" style="text-align:center">☀️ 돌아오니 날이 밝았어요 · DAY ${st.day}</div>` : ''}`;
   for (const id of L.newPassives || []) h += `<div class="rbig">🧬 새 패시브: ${esc(D.passives[id].n)}<div class="muted">${esc(D.passives[id].eff)}</div></div>`;
   for (const n of L.goals || []) h += `<div class="rbig">${GOAL[n]}${n === 5 ? `<div class="muted" style="font-weight:400">${RA.I_seedeye ? `<img class="seedi" src="${RA.I_seedeye}" alt="">` : ''}밀물지기의 씨눈을 정화 장치 시제품에 끼웠어요. 이제 갈매기호가 섬 앞바다의 포자를 지나갈 수 있어요. 등대 밖 갈매기호를 누르면 2장 「포자 바다」로 출항할 수 있어요.</div>` : ''}</div>`;
+  if (typeof gdOpenLine === 'function') for (const n of L.gdN || []) h += gdOpenLine(n); /* v2.37 */
   for (const q of L.quests || []) h += `<div class="rbig">📜 의뢰 조건 달성: ${esc(D.quests[q].n)}<div class="muted">거점 무전기(의뢰)에서 보상을 받아요</div></div>`;
   if (L.practice) h += `<div class="muted" style="margin:6px 0">연습이라 이번에 주운 물건 ${L.lostN}개는 사라졌어요. 실전부터 가져올 수 있어요.</div>`;
   else if (!rows.length) h += '<div class="muted" style="margin:6px 0">이번에 새로 가져온 물건은 없어요.</div>';
@@ -5128,7 +5327,7 @@ function resultHtml() {
   if (L.bonus) h += `<div class="rval">📻 조난 무전의 보답 +${L.bonus}코인</div>`;
   h += `<div class="rsub">탐사 기록</div><div class="muted">들른 곳 ${L.visited}곳${L.kills === null ? '' : ` · 쓰러뜨린 적 ${L.kills}`} · 마지막 위험 ${L.risk}</div>`;
   const pq = Object.entries(L.pq || {}); if (pq.length) h += `<div class="rsub">🧬 패시브 진행</div><div class="muted">${pq.map(([k, v]) => `${esc(pqLabel(k))} +${v}`).join(' · ')}</div>`;
-  { const ng = G.nextGoal(st); if (ng) h += `<div class="rsub">👉 다음 목표</div><div class="rnext${ng.ok ? ' ok' : ''}"><b>${esc(ng.t)}</b><div class="muted">${esc(ng.d)}</div></div>`; }
+  { const gr = typeof gdResHtml === 'function' ? gdResHtml() : null; /* v2.37 1장 = 길잡이 글 */ const ng = gr ? null : G.nextGoal(st); if (gr) h += gr; else if (ng) h += `<div class="rsub">👉 다음 목표</div><div class="rnext${ng.ok ? ' ok' : ''}"><b>${esc(ng.t)}</b><div class="muted">${esc(ng.d)}</div></div>`; }
   return h + '<div class="btns"><button class="pri" data-a="rbag" style="min-height:52px;font-size:18px">🎒 배낭 정리하기</button></div><div class="btns sm"><button data-a="rclose">거점으로</button></div><div class="muted" style="text-align:center">배낭 정리: 주운 물건을 보관함으로 옮기거나 바로 팔아요</div></div>';
 }
 // v1.1 사건 창 (고를 때까지 다른 행동은 못 함)
@@ -7292,7 +7491,7 @@ function hwyDoorHtml() { const y = G.hwyInfo(st); if (!(y.at && y.hs >= 1)) retu
 function depotMvHtml(x) { const y = G.hwyInfo(st); return `<div class="card goal dbcard">🚐 ${y.hs >= 6 ? '5장 「모체의 땅」' : '4장 「내륙 도로」'} — ${x.cv ? (y.hs === 1 ? '고속도로 휴게소 주차장' : y.hs === 2 ? '곡물 창고 마을 어귀 공터' : y.hs === 3 ? '송전탑 언덕 아래 갓길' : y.hs === 4 ? '강 건너 다리 앞 공터' : y.hs === 5 ? '고갯길 갓길 주차장' : y.hs === 6 ? '산장 앞 주차장' : y.hs === 7 ? '봉쇄선 앞 주차장' : '도시 끝 언덕') : '갈매기호(부두)'}<div class="muted" style="font-weight:400">${x.cv ? '🚐 지금 캠핑카 거점 — 실내의 침대(쉬기·치료·패시브) · 무전기 · 보관함 · 작업대 · 운전석(작업판) · 마루의 상점 · 창가(꾸미기)를 눌러 써요' : '⚓ 지금 갈매기호(부두) · 조타실로 바다·등대섬에 가요'}</div>${x.cv && y.hs >= 1 ? '' : `<div class="btns">${x.cv ? '<button data-a="walkdock">🚶 부두로 걸어가기 (반나절)</button>' : `<button data-a="walkcv"${WHY(G.can(st, 'walkCamper'))}>🚶 캠핑카로 걸어가기 (반나절)</button>`}</div>`}</div>` + hwyCardHtml() + (departShow ? departHtml() : ''); }
 function hwyCardHtml() { const y = G.hwyInfo(st); if (!y.open || !y.cv) return ''; const x = G.camperInfo(st), g = G.depotGoal(st);
   let h = `<div class="card goal hwycard">🛣️ ${g.k >= 28 ? '5장' : '4장'} — ${esc(g.t)}<div class="muted" style="font-weight:400">${esc(g.d)}</div>`;
-  if (g.lanes) h += g.lanes.map(([t, d]) => `<div class="hlane"><b>${esc(t)}</b><div class="muted" style="font-weight:400">${esc(d)}</div></div>`).join(''); h += typeof passBtnsHtml === 'function' ? passBtnsHtml() : ''; /* v2.30 씨눈 · 고갯마루 */ h += typeof cordonBtnsHtml === 'function' ? cordonBtnsHtml() : ''; /* v2.32 축전지 팩 · 장치 내리기 */ h += typeof endBtnsHtml === 'function' ? endBtnsHtml(g) : ''; /* v2.35 엔딩 보기 · 끝 카드 */
+  if (g.lanes) h += g.lanes.map(([t, d]) => `<div class="hlane"><b>${esc(t)}</b><div class="muted" style="font-weight:400">${esc(d)}</div></div>`).join(''); h += typeof gdInCard === 'function' ? gdInCard() : ''; /* v2.37 길잡이 */ h += typeof passBtnsHtml === 'function' ? passBtnsHtml() : ''; /* v2.30 씨눈 · 고갯마루 */ h += typeof cordonBtnsHtml === 'function' ? cordonBtnsHtml() : ''; /* v2.32 축전지 팩 · 장치 내리기 */ h += typeof endBtnsHtml === 'function' ? endBtnsHtml(g) : ''; /* v2.35 엔딩 보기 · 끝 카드 */
   h += `<div class="muted" style="font-weight:400">⚡ 전기 <b>${y.el}/${y.elMax}</b> ${'▮'.repeat(y.el)}${'▯'.repeat(y.elMax - y.el)} · ${elRoutesTxt(y)}${y.hl === 2 ? ` · 훑어보기 ${D.hwy.scanEl}` : ''}</div><div class="btns"><button data-a="elspread"${WHY(G.can(st, 'panelSpread'))}>☀️ 패널 펼치고 저녁까지 쉬기 (+4)</button><button class="pri" data-a="map4">${RA.I_map4 ? `<img class="m4ic" src="${RA.I_map4}" alt="">` : '🗺️'} ${g.k >= 28 ? '지도' : '4장 지도'}</button></div></div>`;
   if (y.p20 || y.xb || y.fc || y.wb) h += fortCardHtml(); /* v2.28 요새 칸 고르기 */ else if (y.p16) { const row = (nm, k, v, extra) => { const can = x.can.includes(k) && !x.pz; return `<div class="cpart"><span class="cpn">${nm} <span class="muted">${v === 2 ? 1 : 0}/1</span></span><span class="cbox"><i class="${v === 2 ? 'on' : v === 1 ? 'got' : ''}"></i></span><span class="muted">${v === 2 ? '달았어요' + extra : v === 1 ? `가져옴 · 달기 전 (${Object.entries(D.pz[k].mats).map(([m, n]) => D.items[m].n + ' ' + n).join(' · ')})` : k === 'aplate' ? '견인 차고 철판 더미' : k === 'rbox' ? '농기계 창고 트럭 적재함' : '조명탑'}</span>${can ? `<button class="pri cpbtn" data-a="pzstart" data-k="${k}"${WHY(G.can(st, 'pzStart', k))}>🧩 ${PZ_NAME[k]} 달기 (퍼즐)</button>` : ''}</div>`; };
     h += `<div class="card fort"><b>🛡️ 요새 칸 — 차체 1 · 지붕 2</b><div class="cparts">${row('차체: 장갑판', 'aplate', y.ha, ` · 내구 ${y.hd}/${D.hwy.armorDur}`)}${row('지붕: 탐조등', 'slight', y.hl, '')}${y.p18 ? row('지붕: 지붕 짐칸', 'rbox', y.fr, ` · 보관함 +${D.farm.roofCap}칸`) : ''}</div>${y.ha === 2 && y.hd < D.hwy.armorDur ? `<div class="btns"><button data-a="armorfix"${WHY(G.can(st, 'armorFix'))}>🛡️ 장갑판 손보기 (파이프 2 · 테이프 1 → 내구 ${D.hwy.armorDur})</button></div>` : ''}</div>`; }
@@ -7557,6 +7756,48 @@ function endBtnsHtml(g) { if (!g || g.k !== 35) return ''; return endBtnHtml() +
 function ui35Click(a, k) {
   if (a === 'mend') { let ok = false; act(() => { ok = G.endingSee(st); }); if (ok) { motherWinShow = true; render(); } return true; } /* act 끝의 cineAfter가 E를 틀고, 끝나면 끝 카드가 남음 */
   return false; }
+/* ===== v2.37 화면: 가이드 미션(🔒 단추 · 열림 알림) + 길잡이(「지금 목표」 카드 · 탐사 중 한 줄 · 귀환 결과창 · 첫 쓰러짐 안내) =====
+   맨 바깥에서 바로 실행되는 줄 없음(함수와 빈 값만) — 예전 검사가 화면 코드를 잘라 vm에서 돌림 */
+const GD_BTN = { craft: 'craft', quest: 'quest', metro: 'quest', upgrade: 'upgrade', intel: 'intel', psubmit: 'passive', passive: 'passive', acceq: 'acc', accup: 'acc', gearcodex: 'codex', slopen: 'slot', slspin: 'slot' };
+function gdBtnF(a, k) { if (a === 'build') return k === 'scout' ? 'scout' : 'build'; if (a === 'box') return k === 'cargo' ? 'cargo' : 'sealed';
+  if (a === 'shoppg') return k === '2' ? 'cargo' : k === '3' ? 'sealed' : k === '4' ? 'slot' : '';
+  if (a === 'sheet') return k === 'radio' ? 'quest' : k === 'map' ? 'intel' : k === 'stairs' ? 'passive' : k === 'bench' ? gdBenchF() : '';
+  return GD_BTN[a] || ''; }
+function gdBenchF() { /* 작업대 = 제작·강화·시설이 모두 잠겼을 때만 통째로 🔒 (① 전) */ return G.gdWhy(st, 'craft') ? 'craft' : ''; }
+function gdPass() { /* 그린 뒤: 잠긴 기능의 단추마다 🔒 + 이유 글 (꺼진 단추도 눌러서 이유를 볼 수 있게 켬) */
+  if (!st || !G.gdOn || !G.gdOn(st)) return;
+  document.querySelectorAll('[data-a]').forEach(el => { const f = gdBtnF(el.dataset.a, el.dataset.k || ''); if (!f) return; const w = G.gdWhy(st, f); if (!w) return; el.disabled = false; el.removeAttribute('disabled'); el.dataset.why = w; }); }
+function gdObjWhy(id) { /* 등대 안 그림 속 물건 (위층 · 해도 · 의뢰 · 작업대) */
+  if (!st || !G.gdOn || !G.gdOn(st) || outside || G.atCamper(st) || DOCKV() || SEAON()) return '';
+  const f = id === 'stairs' ? 'passive' : id === 'map' ? 'intel' : id === 'radio' ? 'quest' : id === 'bench' ? gdBenchF() : ''; return f ? G.gdWhy(st, f) : ''; }
+function gdLab(o) { return o.n + (gdObjWhy(o.id) ? ' 🔒' : ''); }
+const gdJosa = t => { const c = String(t).replace(/[^가-힣]/g, '').slice(-1); if (!c) return '이'; return (c.charCodeAt(0) - 0xAC00) % 28 ? '이' : '가'; };
+function gdOpenMsg(n) { const m = D.gdM[n - 1]; return n >= D.gdM.length ? '🔓 가이드 끝! 모든 기능이 열렸어요' : `🔓 ${m.open}${gdJosa(m.open)} 열렸어요`; }
+function gdOpenMany(a, b) { /* 한꺼번에 여러 미션이 끝났을 때 한 줄: 「🔓 ○○ 외 n개가 열렸어요」 (a = 전 gd · b = 지금 gd) */
+  return b >= D.gdM.length ? gdOpenMsg(D.gdM.length) : b - a <= 1 ? gdOpenMsg(b) : `🔓 ${D.gdM[a].open} 외 ${b - a - 1}개가 열렸어요`; }
+function gdToast(m) { /* 가이드 알림·이유 글만 낱말 단위 줄바꿈(.gdtoast) — 다른 알림은 그대로 */
+  toast(m); if (/가이드|🔓/.test(String(m))) { const e = document.querySelector('#toast .toast'); if (e) e.classList.add('gdtoast'); } }
+function gdLines(g) { return (g.warn ? `<div class="gdl gdw">⚠️ ${esc(g.warn)}</div>` : '') + (g.where ? `<div class="gdl">📍 ${esc(g.where)}</div>` : '') + `<div class="gdl">👉 ${esc(g.what)}</div>` + (g.open ? `<div class="gdo">끝내면 🔓 ${esc(g.open)}</div>` : ''); }
+function gdTopHtml() { /* 거점(등대 · 갈매기호 · 부두 · 캠핑카) 맨 위 「지금 목표」 카드 — 2단계: 2~5장 거점에도 */
+  if (!st || st.tm || st.run || !G.guideNav) return ''; const g = G.guideNav(st); if (!g) return '';
+  return `<div class="card gdcard"><b class="gdt">${esc(g.title)}</b>${gdLines(g)}</div>`; }
+function gdRunHtml() { /* 탐사 중 맨 위 한 줄 (싸움 중엔 안 보임) */
+  if (!st || st.tm || !st.run || st.combat || !G.guideNav) return ''; const g = G.guideNav(st); if (!g) return '';
+  return `<div class="gdrun">${g.where ? `<span>📍 ${esc(g.where)}</span> · ` : ''}<span>👉 ${esc(g.what)}</span></div>`; }
+function gdInCard() { /* 4·5장 캠핑카 작업판 목표 카드 맨 아래 길잡이 (미션이 남았으면 안 씀 — 1장뿐) */
+  const g = G.guideNav ? G.guideNav(st) : null; return g && !g.mission ? `<div class="gdin">${gdLines(g)}</div>` : ''; }
+function gdResHtml() { /* 귀환 결과창 「다음 목표」 — 1장은 길잡이 글, 그 밖은 예전 글 */
+  const g = G.guideNav ? G.guideNav(st) : null; if (!g) return null; return `<div class="rsub">👉 다음 목표</div><div class="rnext gdres"><b>${esc(g.title)}</b>${gdLines(g)}</div>`; }
+function gdOpenLine(n) { const m = D.gdM[n - 1]; if (!m) return ''; return `<div class="rbig">${esc(gdOpenMsg(n))}<div class="muted" style="font-weight:400">가이드 ${n}/${D.gdM.length} 「${esc(m.n)}」 끝</div></div>`; }
+function gdDeadHtml(L) { /* 처음 쓰러졌을 때 한 번: 다시 일어서는 길 */
+  if (!L || L.practice || !st.stats || st.stats.deaths !== 1) return ''; const k = D.shop.knife, out = [];
+  const mv = !!(st.land && st.land.mv); if (!st.equip) out.push(`🔪 ${mv ? '캠핑카 마루의 상점' : '갈매기호 상점'}에서 칼을 다시 사요 (${k}코인)${st.coins < k ? ` — ${k - st.coins}코인 모자라면 보관함 물건을 팔아요` : ''}`);
+  out.push(`🛏️ ${mv ? '캠핑카' : st.won5 ? '거점' : '등대'} 침대에서 치료하고 다시 나가요`); if (L.pk) out.push('🎒 천 자루(3×3)로도 탐사할 수 있어요');
+  return `<div class="rsub">👉 다시 일어서기</div><div class="gdres">${out.map(x => `<div class="gdl">${esc(x)}</div>`).join('')}</div>`; }
+let gdSeen = null, gdSeenSt = null;
+function gdToastChk() { /* 미션이 끝나 gd가 오르면 한 줄 알림 (불러오기·새 게임으로 저장이 바뀐 때는 안 띄움) */
+  if (!st || !D.gdM) return; const g = typeof st.gd === 'number' ? st.gd : null;
+  if (gdSeenSt === st && g !== null && gdSeen !== null && g > gdSeen) gdToast(gdOpenMany(gdSeen, g)); gdSeenSt = st; gdSeen = g; }
 /* ===== v2.33 화면: 덩굴손 칸(숨기 예고 끊기 조건 · 솟아 감기 피하기 · 감김) · 지도(⑧ 모체의 땅 · 남은 장치) · 봉쇄선 탐사 준비에 모체의 땅 카드 · 탐사 중 카드(장치 줍기 · 균사 장막 · 모체 준비 중) · 탐사 지도의 🎒 표시 ===== */
 // 큰 괴물 칸: 균사 덩굴손
 function tenPanel() { const c = st.combat, e = c.e, wk = st.equip ? st.equip.k : '', pk = st.run && st.run.cpk > 0; let h = '';
@@ -7969,8 +8210,8 @@ function renderScene() {
   const m = baseParts(), p0 = st.pack || 'sack', pim = RA['I_' + (p0 === 'sack' ? 'sack' : p0 + 'F')], b = G.bagCells(st);
   const t = st.tut || {}; const TUTN = TUT.find(([k2]) => !t[k2]); const tut = (false && !t.hide && TUTN) ? `<div class="tutmini"><span>🧭 다음: ${TUTN[1]}</span><button data-a="tuthide">숨기기</button></div>` : '';
   bgStyle();
-  let h = `<div class="scene bgim ${st.tod === 1 ? 'tn' : 'td'}${G.atCamper(st) ? ' cvbase' : ''}"${G.atCamper(st) ? ` style="--cvbg:url(${st.tod === 1 && RA.SH_nbase ? RA.SH_nbase : RA.SH_base})"` : ''}><div class="ttl">${G.atCamper(st) ? '🚐 캠핑카 거점' + (G.hwyInfo(st).hs === 1 ? ' · 휴게소' : G.hwyInfo(st).hs === 2 ? ' · 곡물 창고' : G.hwyInfo(st).hs === 3 ? ' · 송전탑' : G.hwyInfo(st).hs === 4 ? ' · 다리' : G.hwyInfo(st).hs === 5 ? ' · 검문소' : G.hwyInfo(st).hs === 6 ? ' · 산장' : G.hwyInfo(st).hs === 7 ? ' · 봉쇄선' : '') : DOCKV() ? '⚓ 본토 항구 부두' : SEAON() ? (outside ? '🌊 갈매기호 갑판' : '⚓ 갈매기호 선실') : outside ? '🌊 등대 바깥' : '🗼 등대 거점'}<small>DAY ${st.day}${todChip()}${G.atCamper(st) ? camperChip() : seaChip()}${SEAON() ? '' : st.won5 ? ' · 🏁 1장 끝' : st.won4 ? ' · 🚢 4차 달성' : st.won3 ? ' · 🌟 3차 달성' : st.won2 ? ' · 🌱 2차 달성' : st.won ? ' · 🎉 1차 달성' : ''}</small></div>${tut}
-    ${G.atCamper(st) ? shelterSceneHtml() : DOCKV() ? dockSceneHtml() : SEAON() ? seaSceneHtml() : outside ? outHtml() : RA.BG1 ? OBJS.map(objHtml).join('') + OBJS.map(o => `<span class="olab" style="left:${o.lp[0] / 7.2}%;top:${o.lp[1] / 12.8}%">${o.n}</span>`).join('') + '<div class="hitlayer" data-a="objhit" aria-label="거점 물건 누르기"></div>'
+  let h = (typeof gdTopHtml === 'function' ? gdTopHtml() : '') /* v2.37 */ + `<div class="scene bgim ${st.tod === 1 ? 'tn' : 'td'}${G.atCamper(st) ? ' cvbase' : ''}"${G.atCamper(st) ? ` style="--cvbg:url(${st.tod === 1 && RA.SH_nbase ? RA.SH_nbase : RA.SH_base})"` : ''}><div class="ttl">${G.atCamper(st) ? '🚐 캠핑카 거점' + (G.hwyInfo(st).hs === 1 ? ' · 휴게소' : G.hwyInfo(st).hs === 2 ? ' · 곡물 창고' : G.hwyInfo(st).hs === 3 ? ' · 송전탑' : G.hwyInfo(st).hs === 4 ? ' · 다리' : G.hwyInfo(st).hs === 5 ? ' · 검문소' : G.hwyInfo(st).hs === 6 ? ' · 산장' : G.hwyInfo(st).hs === 7 ? ' · 봉쇄선' : '') : DOCKV() ? '⚓ 본토 항구 부두' : SEAON() ? (outside ? '🌊 갈매기호 갑판' : '⚓ 갈매기호 선실') : outside ? '🌊 등대 바깥' : '🗼 등대 거점'}<small>DAY ${st.day}${todChip()}${G.atCamper(st) ? camperChip() : seaChip()}${SEAON() ? '' : st.won5 ? ' · 🏁 1장 끝' : st.won4 ? ' · 🚢 4차 달성' : st.won3 ? ' · 🌟 3차 달성' : st.won2 ? ' · 🌱 2차 달성' : st.won ? ' · 🎉 1차 달성' : ''}</small></div>${tut}
+    ${G.atCamper(st) ? shelterSceneHtml() : DOCKV() ? dockSceneHtml() : SEAON() ? seaSceneHtml() : outside ? outHtml() : RA.BG1 ? OBJS.map(objHtml).join('') + OBJS.map(o => `<span class="olab" style="left:${o.lp[0] / 7.2}%;top:${o.lp[1] / 12.8}%">${typeof gdLab === 'function' ? gdLab(o) : o.n}</span>`) /* v2.37 */.join('') + '<div class="hitlayer" data-a="objhit" aria-label="거점 물건 누르기"></div>'
       : SPOTS.map(sp => `<button class="spot" data-a="${sp.id === 'stairs' ? 'passive' : 'sheet'}" data-k="${sp.id}" style="left:${sp.x}%;top:${sp.y}%"><span class="dot"></span>${sp.n}</button>`).join('')}
     <button class="exitbtn${tut ? ' up' : ''}" data-a="${outside ? 'goin' : 'goout'}">${RA.I_exit ? `<img src="${RA.I_exit}" alt="">` : ''}<span>${DOCKV() ? '갈매기호 갑판으로 →' : SEAON() ? (outside ? '선실로 →' : '← 갑판으로') : outside ? '등대 안으로 →' : '← 등대 나가기'}</span></button>
     <div class="scenebar"><button class="bagbtn" data-a="sheet" data-k="bag">${pim ? `<img src="${pim}" alt="">` : '🎒'} 장비</button><button class="go" data-a="sheet" data-k="door">탐사 준비 →</button></div></div>`;
@@ -8007,18 +8248,18 @@ function render() {
   if (codexOn) h = codexHtml(); /* v2.23.1 */ else if (showHelp) h = helpHtml();
   else if (showPassive && !st.run) h = passiveHtml();
   else if (st.combat && !reveal) h = renderCombat();
-  else if (st.run) h = renderRun();
+  else if (st.run) h = (typeof gdRunHtml === 'function' ? gdRunHtml() : '') /* v2.37 */ + renderRun();
   else h = renderScene(); // v0.9: 거점은 그림 화면
   // v2.5 레벨업 고르기 창은 header()에서 body 바로 아래에 띄움(자리를 밀지 않고, 다른 틀의 영향을 안 받음)
   if (confirmReset && !(sheet === 'more' && !st.run)) h = `<div class="card"><b>새 게임을 시작할까요?</b><div class="muted">지금 진행은 지워져요.</div><div class="btns"><button class="danger" data-a="reset2">새 게임</button><button data-a="reset0">취소</button></div></div>` + h;
   if (st.run || st.combat || showHelp || showPassive) sheet = '';
-  $('#main').innerHTML = h; lockPass(); lootShake(); /* v2.22.3 */ /* v2.8 */
+  $('#main').innerHTML = h; lockPass(); if (typeof gdPass === 'function') { gdPass(); gdToastChk(); } /* v2.37 */ lootShake(); /* v2.22.3 */ /* v2.8 */
   { const rb = document.querySelector('[data-a=rbag]') || document.querySelector('[data-a=rclose]'); if (rb) try { rb.focus({ preventScroll: true }); } catch (e) {} }
   const sb1 = document.querySelector('.sheet-body'); if (sb1 && keepTop && !sheetSwitch) sb1.scrollTop = keepTop; sheetSwitch = false;
   SND.music(st.run ? 'M2' : 'M1');
 }
 document.addEventListener('click', ev => {
-  const el = ev.target.closest('[data-a]'); if (!el) return; if (el.dataset.why) { toast('🔒 ' + el.dataset.why); return; } /* v2.8 */
+  const el = ev.target.closest('[data-a]'); if (!el) return; if (el.dataset.why) { (typeof gdToast === 'function' ? gdToast : toast)('🔒 ' + el.dataset.why); return; } /* v2.8 · v2.37 가이드 이유 글은 낱말 줄바꿈 */
   const a = el.dataset.a, k = el.dataset.k, f = el.dataset.f, i = el.dataset.i !== undefined ? +el.dataset.i : undefined, t = el.dataset.t;
   if (fpNote(a, k, f, i)) return;
   if (dcBusy() && !el.closest('#dcw')) return; /* v2.9 판이 떠 있으면 뒤 화면(키보드 포함) 막음 */ if (v217Click(a, k, el)) return; /* v2.17 장전·리볼버 뽑기 */ if (a === 'dcpick') { dcSel = +k; return dcSync(); } if (a === 'dcroll') return dcRoll(); if (a === 'dcclose') { let r = null; act(() => { r = G.diceClose(st); }); if (r) { dcRes = r; dcKeep(r); dcResAt = performance.now(); render(); } return; } if (a === 'dcok') { if (performance.now() - dcResAt < WG_HOLD) return; dcRes = null; dcKeep(null); return render(); } /* v2.9 주사위판 */
@@ -8070,7 +8311,7 @@ if (a === 'helpcat') { helpCat = k; window.scrollTo(0, 0); return render(); } if
   if (a === 'light') return act(() => G.lightLamp(st)); if (a === 'whale') { window.scrollTo(0, 0); return act(() => G.challengeWhale(st)); } if (a === 'mistoil') return act(() => G.combatAct(st, 'lampoil', { k })); // v2.2
   if (a === 'snd') { SND.toggle(); return render(); }
   if (a === 'sheet') { sheetFresh = !!k && k !== sheet; sheetSwitch = k !== sheet; sheet = k || ''; wPick = false; pPick = false; return render(); } // 다른 창이면 맨 위부터 [전략실장]
-  if (a === 'objhit') { const o = hitObj(ev); if (!o) return; const nd = document.querySelector('.obj[data-k=' + o.id + ']'); if (nd) nd.classList.add('pressed'); /* 누른 표시를 잠깐 보여 준 뒤 열기 */ setTimeout(() => { if (o.a === 'passive') { showPassive = true; window.scrollTo(0, 0); } else if (o.id === 'in') { outside = false; sheet = ''; } else if (o.id === 'deckup') { dockV = false; outside = true; sheet = ''; } else if (o.id === 'door' && outside && LANDHERE() && !DOCKV()) { dockV = true; sheet = ''; } /* v2.21 */ else { sheetFresh = true; sheetSwitch = true; sheet = o.id; wPick = false; pPick = false; } render(); }, 150); return; }
+  if (a === 'objhit') { const o = hitObj(ev); if (!o) return; { const gw = typeof gdObjWhy === 'function' ? gdObjWhy(o.id) : ''; if (gw) { gdToast('🔒 ' + gw); return; } } /* v2.37 */ const nd = document.querySelector('.obj[data-k=' + o.id + ']'); if (nd) nd.classList.add('pressed'); /* 누른 표시를 잠깐 보여 준 뒤 열기 */ setTimeout(() => { if (o.a === 'passive') { showPassive = true; window.scrollTo(0, 0); } else if (o.id === 'in') { outside = false; sheet = ''; } else if (o.id === 'deckup') { dockV = false; outside = true; sheet = ''; } else if (o.id === 'door' && outside && LANDHERE() && !DOCKV()) { dockV = true; sheet = ''; } /* v2.21 */ else { sheetFresh = true; sheetSwitch = true; sheet = o.id; wPick = false; pPick = false; } render(); }, 150); return; }
   if (a === 'wpick') { wPick = !wPick; return render(); } if (a === 'ppick') { pPick = !pPick; return render(); } if (a === 'pcat') { packCat = k; return render(); }
   if (a === 'equip') wPick = false; if (a === 'mv' && t === 'pocket') pPick = false;
   if (a === 'passive') { showPassive = true; window.scrollTo(0, 0); return render(); } if (a === 'closepassive') { showPassive = false; return render(); }
@@ -8185,7 +8426,7 @@ const TSTEP = [
 let tgLay = null, tgSeen = -1, tgMiss = 0, tgAt = 0;
 function tgFresh(s) { return tgNew && !s.tm && !s.tutDone && s.day === 1 && !s.runsDone && !s.rs && !s.run && !(s.stats && s.stats.runs); }
 function tgBegin() { const s = G.newGame(TSEED); s.tm = 1; s.tg = 0; st = s; outside = false; sheet = ''; gearOpen = false; showHelp = false; persist(); render(); window.scrollTo(0, 0); }
-function tgFinish() { const s = G.newGame(); s.tutDone = true; s.stash.push({ k: 'pouchS' }); s.log.unshift('🎁 튜토리얼 보상: 소형 파우치를 보관함에 넣었어요'); st = s; outside = false; sheet = ''; gearOpen = false; showHelp = false; persist(); render(); window.scrollTo(0, 0); }
+function tgFinish() { const s = G.newGame(); s.tutDone = true; s.gd = 0; /* v2.37 가이드 미션 시작 */ s.stash.push({ k: 'pouchS' }); s.log.unshift('🎁 튜토리얼 보상: 소형 파우치를 보관함에 넣었어요'); st = s; outside = false; sheet = ''; gearOpen = false; showHelp = false; persist(); render(); window.scrollTo(0, 0); }
 function tgTarget(S) { if (S.obj) return tq(`.obj[data-k="${S.obj}"]`); if (typeof S.sel === 'function') return S.sel(); if (!S.sel) return null; for (const x of S.sel.split(',')) { const e = [...document.querySelectorAll(x.trim())].find(tVis); if (e) return e; } return null; }
 function tgEls() { if (tgLay) return tgLay; const L = document.createElement('div'); L.id = 'tgl';
   L.innerHTML = '<div class="tg-dim"></div><div class="tg-hole"></div><div class="tg-arr"></div><div class="tg-bub"><div class="tg-who">🧭 선원</div><div class="tg-t"></div><div class="tg-btns"></div></div><div class="tg-fin"></div>'; document.body.appendChild(L); tgLay = L; return L; }
