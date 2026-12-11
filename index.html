@@ -4957,8 +4957,11 @@ function todoJobs(st, snap) {
       if (canS(snap, 'equipPack', from, i) === '') add('packOn', 11, ['p0'], { bar: 'bag' }, 'bag', ['[data-a="pack"]']); } }
   /* 가이드 ④ 「무기 1번 강화하기」가 지금 미션일 때만: 무기 강화(평소엔 선택 행동이라 표시 0) — 화면 단추와 같은 길(코인 강화 = upgradeStart · 재료 강화 = upgrade)을 사본에 */
   if (mis === 3 && !st.wTry && !gdUpDone(st)) { const u = upgradeInfo(st); if (u && !u.max && !u.rv && todoTry(snap, c => { const u2 = upgradeInfo(c); if (u2 && u2.coin) upgradeStart(c); else upgrade(c); })) add('upgrade', 15, ['m4'], { sc: IN, o: benchO }, 'bench', ['[data-a="upgrade"]']); }
-  { const facs = Object.keys(D.facilities).filter(f => f !== 'scout' && !built(st, f) && ((!st.won && D.goalFacilities.includes(f)) || mis === 4));
-    for (const f of facs) { const d = D.facilities[f]; if (gdMiss(st, d.mats, d.coins)) continue; if (todoTry(snap, build, f)) add('build:' + f, 20, ['p1', 'm5'], { sc: IN, o: benchO }, 'bench', [`[data-a="build"][data-k="${f}"]`]); } }
+  /* v2.39.2 BOSS 지시(12-11 폰 사진): 지을 수 있는 시설은 모두 띄움 — 1차 목표 시설 · 가이드 ⑤ 중이면 본줄기 줄(큰 ❗ 후보), 그 밖(1차 뒤 의무실 · 정찰대 등)은 작은 ❗ + 「짓기」 깜빡.
+     가이드 잠금(정찰대는 ⑧ 뒤) · 재료 · 코인은 build()가 사본에서 그대로 거절 → 못 지으면 안 뜸 */
+  { const facs = Object.keys(D.facilities).filter(f => !built(st, f));
+    for (const f of facs) { const d = D.facilities[f]; if (gdMiss(st, d.mats, d.coins)) continue; const main = (!st.won && D.goalFacilities.includes(f)) || mis === 4;
+      if (todoTry(snap, build, f)) add('build:' + f, main ? 20 : 46, main ? ['p1', 'm5'] : [], { sc: IN, o: benchO }, 'bench', [`[data-a="build"][data-k="${f}"]`]); } }
   if (!st.won5 && !st.unlocked.metro && st.fac.bench >= D.metroUnlock.bench && !gdMiss(st, D.metroUnlock.mats, D.metroUnlock.coins) && todoTry(snap, unlockMetro)) add('metro', 30, ['p2a'], { sc: IN, o: radioO }, 'radio', ['[data-a="metro"]']);
   for (const x of questInfo(st)) { if (!x.ready || !todoTry(snap, quest, x.q)) continue; const star = D.goal2Quests.includes(x.q);
     add('quest:' + x.q, x.q === 'q15' ? 55 : star ? 40 : 48, (star ? ['p2b'] : x.q === 'q15' ? ['p4a'] : []).concat(['m3']), { sc: IN, o: radioO }, 'radio', [`[data-a="quest"][data-k="${x.q}"]`]); }
@@ -7919,7 +7922,7 @@ function olabHit(ev) { /* 자리를 옮긴 이름표를 누르면 그 물건 (�
    - 한 화면(v2.39.1): 길잡이 카드는 접힘(⚠️ 또는 제목 + 👉)이 기본, 누르면 그림 위에 겹쳐 펼침 · 거점 화면 아래 빈 자리 없앰 ·
      그래도 조금(64px 이하) 넘치면 그림 틀을 그만큼 줄임(비율 그대로 → 이름표·누르는 칸은 그림과 함께 움직임 · 그림 폭 340px 밑으로는 안 줄임)
    맨 바깥에서 바로 실행되는 줄 없음(함수와 빈 값만) — 예전 검사가 화면 코드를 잘라 vm에서 돌림 */
-const TODO_IMG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAANCAYAAABlyXS1AAAATElEQVR42mNgYGBgUBFg+I+OGWAS/35eguALjHAMVgCXRJL4U48siSSBIgk3GpsEQUmYAqwSyAoYSAYYAYDiIKhfcboWJIHTtejGAgASZ3FteyXTOgAAAABJRU5ErkJggg==', TODO_IMG_S = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAICAYAAAAx8TU7AAAANElEQVR42mNgYGBgUBFg+A/DDDCBfz8v/f93gRGMwRJgQagAXBCuGlkABrAKYFqEy0xklQDOcjKd9ugEYgAAAABJRU5ErkJggg==', TODO_KEY = 'recovery-todo', VIS_VER = '2.39.1', TODO_GAP = 6, TODO_BOB = 4;
+const TODO_IMG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAANCAYAAABlyXS1AAAATElEQVR42mNgYGBgUBFg+I+OGWAS/35eguALjHAMVgCXRJL4U48siSSBIgk3GpsEQUmYAqwSyAoYSAYYAYDiIKhfcboWJIHTtejGAgASZ3FteyXTOgAAAABJRU5ErkJggg==', TODO_IMG_S = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAICAYAAAAx8TU7AAAANElEQVR42mNgYGBgUBFg+A/DDDCBfz8v/f93gRGMwRJgQagAXBCuGlkABrAKYFqEy0xklQDOcjKd9ugEYgAAAABJRU5ErkJggg==', TODO_KEY = 'recovery-todo', VIS_VER = '2.39.2', TODO_GAP = 6, TODO_BOB = 4;
 let todoSnap = null, todoRes = [], todoMs = 0, todoSeen = {}, todoLastSheet = '', gdOpen = false;
 function todoOn() { try { return localStorage.getItem(TODO_KEY) !== '0'; } catch (e) { return true; } }
 function todoSet(on) { try { localStorage.setItem(TODO_KEY, on ? '1' : '0'); } catch (e) { } }
