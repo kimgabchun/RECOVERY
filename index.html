@@ -200,7 +200,7 @@ svg{display:block;width:100%;height:auto;background:#101316;border-radius:var(--
 .bq-v{min-width:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid var(--line);background:#0b1119}.bq-v b{font-size:28px;line-height:1}.bq-v small{font-size:12px;color:var(--muted)}
 .bq-sum{text-align:center;font-size:15px}.bq-why{text-align:center;margin-top:4px}.bqcard .btns button{min-height:48px;font-size:16px}
 </style>
-<style id="v239">/* v2.39 ❗ 할 일 표시 — 큰 것: 밝기 맥박 + 위아래 3px · 작은 것: 뜰 때 한 번 반짝 · 단추: 테두리 깜빡 · 움직임 끔이면 모두 멈춤 */.todo{display:inline-block;vertical-align:middle;line-height:0;margin:0 3px 0 0;pointer-events:none}.todo img{display:block;width:auto;image-rendering:pixelated;filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 2px #000)}.todo.b img{height:30px}.todo.s img,.todo.g img{height:16px}.todo.b{position:relative}.todo.b::before{content:"";position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:radial-gradient(circle,#fff8b4 0,#ffe14de0 28%,#ffd54a80 48%,#ffd54a00 70%);z-index:-1;pointer-events:none;animation:todoHalo 1.2s ease-in-out infinite}.scene .todobig{border-radius:10px;box-shadow:0 0 0 2px #ffe14d,0 0 12px 3px #ffd54acc;animation:todoRing 1.2s ease-in-out infinite}@keyframes todoHalo{0%,100%{opacity:.7;transform:scale(.85)}50%{opacity:1;transform:scale(1.2)}}@keyframes todoRing{0%,100%{box-shadow:0 0 0 2px #ffe14daa,0 0 6px 1px #ffd54a88}50%{box-shadow:0 0 0 3px #fff07a,0 0 18px 5px #ffd54af0}}body.nomotion .todo.b::before,body.nomotion .scene .todobig{animation:none !important}@media (prefers-reduced-motion:reduce){.todo.b::before,.scene .todobig{animation:none !important}}.todo.g{margin-right:4px}.m4pin b .todo img{height:14px}.olab.todol{display:inline-flex;align-items:center}.scene .todo img,.shv .todo img{position:static;pointer-events:none}.scenebar .todoc{position:relative}.todoc>.todo{position:absolute;left:-7px;top:-9px;margin:0;z-index:2}.todo.b img{animation:todoPulse 1.2s ease-in-out infinite,todoBob .9s ease-in-out infinite}.todo.s.new img{animation:todoFlash .8s ease-out 1}@keyframes todoPulse{0%,100%{filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #ffd54a) brightness(1)}50%{filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 7px #ffe27a) brightness(1.45)}}@keyframes todoBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}@keyframes todoFlash{0%{filter:brightness(2.2) drop-shadow(0 0 8px #fff3b0)}100%{filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 2px #000)}}.sheet-body .todoblink,.rmodal .todoblink{box-shadow:0 0 0 3px #ffd54a,0 0 10px #ffd54a99;animation:todoBlink 1s steps(2,jump-none) infinite}@keyframes todoBlink{0%{box-shadow:0 0 0 3px #ffd54a,0 0 10px #ffd54a99}100%{box-shadow:0 0 0 3px #ffd54a33,0 0 0 #0000}}body.nomotion .todo img,body.nomotion .todoblink{animation:none !important}@media (prefers-reduced-motion:reduce){.todo img,.todoblink{animation:none !important}}</style>
+<style id="v239">/* v2.39 ❗ 할 일 표시 + v2.39.1 BOSS 사진 보완: ❗는 물건 위 · 도트 한 알 = 배경 도트(--td) · 테·빛무리 없음 · 통통(steps) + 밝기 깜빡 + 도트 별 2개 · 움직임 끔이면 ❗ 그림만(별 1개 고정) */.todo{display:inline-block;vertical-align:middle;line-height:0;margin:0 3px 0 0;pointer-events:none}.todo img{display:block;width:auto;image-rendering:pixelated;filter:drop-shadow(var(--td,2px) 0 0 #fff) drop-shadow(calc(var(--td,2px)*-1) 0 0 #fff) drop-shadow(0 var(--td,2px) 0 #fff) drop-shadow(0 calc(var(--td,2px)*-1) 0 #fff) drop-shadow(1px 2px 0 #000c)}.todo.b img{height:calc(var(--td,2px)*13)}.todo.s img,.todo.g img,.m4pin b .todo img{height:calc(var(--td,2px)*8)}.todo.g{margin-right:4px}.todo.onobj{position:absolute;margin:0;z-index:2}.todo.todotap{pointer-events:auto;cursor:pointer}.scene .todo img,.shv .todo img{position:static;pointer-events:none}.scenebar .todoc{position:relative}.todoc>.todo{position:absolute;left:-7px;top:-9px;margin:0;z-index:2}.todo.b:not(.onobj){position:relative}.todo.b::before,.todo.b::after{content:"";position:absolute;width:var(--td,2px);height:var(--td,2px);background:#fffbe0;box-shadow:0 calc(var(--td,2px)*-1) #ffe14d,0 var(--td,2px) #ffe14d,calc(var(--td,2px)*-1) 0 #ffe14d,var(--td,2px) 0 #ffe14d;pointer-events:none}.todo.b::before{left:calc(var(--td,2px)*-2);top:calc(var(--td,2px)*2)}.todo.b::after{left:calc(var(--td,2px)*8);top:calc(var(--td,2px)*6)}.todo.b img{animation:todoBob .8s steps(1,end) infinite,todoBri 1.6s steps(1,end) infinite}.todo.b::before{animation:todoStarA 1.6s steps(1,end) infinite}.todo.b::after{animation:todoStarB 1.6s steps(1,end) infinite}.todo.s.new img{animation:todoFlash .8s steps(2,end) 1}@keyframes todoBob{0%{transform:translateY(0)}50%{transform:translateY(calc(var(--td,2px)*-2))}}@keyframes todoBri{0%{filter:drop-shadow(var(--td,2px) 0 0 #fff) drop-shadow(calc(var(--td,2px)*-1) 0 0 #fff) drop-shadow(0 var(--td,2px) 0 #fff) drop-shadow(0 calc(var(--td,2px)*-1) 0 #fff) drop-shadow(1px 2px 0 #000c) brightness(1)}50%{filter:drop-shadow(var(--td,2px) 0 0 #fff) drop-shadow(calc(var(--td,2px)*-1) 0 0 #fff) drop-shadow(0 var(--td,2px) 0 #fff) drop-shadow(0 calc(var(--td,2px)*-1) 0 #fff) drop-shadow(1px 2px 0 #000c) brightness(1.4)}}@keyframes todoStarA{0%{opacity:1}50%{opacity:0}}@keyframes todoStarB{0%{opacity:0}50%{opacity:1}}@keyframes todoFlash{0%{filter:drop-shadow(var(--td,2px) 0 0 #fff) drop-shadow(calc(var(--td,2px)*-1) 0 0 #fff) drop-shadow(0 var(--td,2px) 0 #fff) drop-shadow(0 calc(var(--td,2px)*-1) 0 #fff) drop-shadow(1px 2px 0 #000c) brightness(1.8)}100%{filter:drop-shadow(var(--td,2px) 0 0 #fff) drop-shadow(calc(var(--td,2px)*-1) 0 0 #fff) drop-shadow(0 var(--td,2px) 0 #fff) drop-shadow(0 calc(var(--td,2px)*-1) 0 #fff) drop-shadow(1px 2px 0 #000c)}}.sheet-body .todoblink,.rmodal .todoblink{box-shadow:0 0 0 3px #ffd54a,0 0 10px #ffd54a99;animation:todoBlink 1s steps(2,jump-none) infinite}@keyframes todoBlink{0%{box-shadow:0 0 0 3px #ffd54a,0 0 10px #ffd54a99}100%{box-shadow:0 0 0 3px #ffd54a33,0 0 0 #0000}}body.nomotion .todo img,body.nomotion .todoblink,body.nomotion .todo.b::before{animation:none !important}body.nomotion .todo.b::after{display:none}@media (prefers-reduced-motion:reduce){.todo img,.todoblink,.todo.b::before{animation:none !important}.todo.b::after{display:none}}.atbase #main.wrap{padding-bottom:6px}.atbase #main>.scene{margin:6px auto 0}.atbase #main>.gdcard{margin:6px 0 0}.gdhold{position:relative;margin:6px 0 0}.gdhold>.gdcard{margin:0;padding:6px 26px 6px 10px;cursor:pointer;position:relative}.gdcard.gdfold:not(.open) .gdwh,.gdcard.gdfold:not(.open) .gdo,.gdcard.gdfold:not(.open) .gdtw{display:none}.gdhold>.gdcard.open{position:absolute;left:0;right:0;top:0;z-index:8}.gdtog{position:absolute;right:8px;top:5px;font-size:14px;color:var(--muted);pointer-events:none}</style>
 <style id="v238">/* v2.38 폭 340 이하: 거점 그림 이름표 글자 줄임 (캠핑카 .shlab은 원래 11.5px) */@media (max-width:340px){.scene .olab:not(.shlab){font-size:11.5px;letter-spacing:0}}</style>
 <style id="v237">.gdcard{margin-top:8px;padding:8px 11px}.gdt{display:block;font-size:14.5px;margin-bottom:2px;word-break:keep-all;overflow-wrap:anywhere}.gdl{font-size:13.5px;line-height:1.38;overflow-wrap:anywhere;word-break:keep-all}.gdw{color:#f0b35a}.gdo{font-size:12.5px;color:var(--muted);margin-top:2px}.gdtoast{word-break:keep-all;overflow-wrap:anywhere}.gdin{margin-top:6px;padding-top:5px;border-top:1px dashed var(--line);font-weight:400}.gdrun{font-size:12.5px;line-height:1.3;overflow-wrap:anywhere;word-break:keep-all;padding:5px 9px;margin:6px 0 2px;background:#0009;border:1px solid var(--line);border-radius:8px}.gdres{margin-top:2px}.gdres .gdl{font-weight:400}</style>
 <style id="v235">.mendt{margin:6px 0 2px;line-height:1.45}</style>
@@ -4924,7 +4924,7 @@ function guideNav(st) { /* 지금 보여 줄 길잡이 { mission, title, where, 
    - 표시와 실행이 같은 판정: can() 목록에 있는 행동은 canS(같은 사본 글), 없는 행동(시설 짓기 · 승강기 · 의뢰 · 정화 장치 · 배 수리 · 출항 · 표지 · 엔진)은
      실제 실행 함수를 상태 사본에 그대로 돌려 봄(todoTry). 거절(게임 오류)이면 못 함. 가이드 잠금 · 밤낮 · 재료 · 코인은 그 함수가 이미 거절함.
    - 비싼 사본 돌리기 앞에 값싼 앞 조건(재료 모자람 등)으로 거름 — 앞 조건은 실행 함수 조건의 일부라서 결과가 달라지지 않음.
-   - 큰 ❗(big) 1개: 길잡이 「지금 목표」(가이드 미션이면 미션 줄)의 일이 되면 그 일 · 안 되면 되는 본줄기 일 가운데 가장 앞선 것.
+   - 큰 ❗(big) 0~1개: 길잡이 「지금 목표」(가이드 미션이면 미션 줄 = guideNav)의 일이 지금 될 때만 그 일. 안 되면 큰 ❗ 0 (v2.39.1 BOSS 사진 지적 · 넘겨받기 없앰)
    - 가이드 미션의 대상 행동은 본줄기(확정본 붙임 A 19행): ④ 「무기 1번 강화하기」 중에는 무기 강화도 띄움(끝나면 다시 선택 행동)
    - 안 띄움: 튜토리얼 연습 판(st.tm) · 탐사 중(st.run) · 선택 행동(강화 · 뽑기 · 상자 · 꾸미기 · 보관함 강화 · 해도 · 준비물 등) — 목록에 아예 없음.
    - 자리: sc = 거점 화면(L_in 등대 안 · L_out 등대 바깥 · S_in 선실 · S_out 갑판 · DK 부두 · CV 캠핑카) + o = 그 화면 물건 id · bar = 아래 띠 단추(bag 장비 · door 탐사 준비)
@@ -4986,7 +4986,7 @@ function todoJobs(st, snap) {
   if ((cv || (L.here && L.sin && !L.mv))) { const need = todoDriveEl(st); if (need && landN(st, 'el') < need && canS(snap, 'panelSpread') === '') { const r = guideRow(st);
     add('panel', (L.mv ? 180 + landN(st, 'hs') * 15 : 170) - 1, [r ? r.k : ''], work, 'cwork', ['[data-a="elspread"]']); } }
   out.sort((a, b) => a.rank - b.rank);
-  if (out.length) { const tk = todoTarget(st), b = out.find(j => tk && j.rows.includes(tk)) || out[0]; b.big = true; }
+  if (out.length) { const tk = todoTarget(st), b = out.find(j => tk && j.rows.includes(tk)); if (b) b.big = true; } /* v2.39.1 BOSS: 큰 ❗는 지금 미션·목표(guideNav)의 일일 때만 · 넘겨받기 없음 */
   return out; }
 root.SurvEngine = { gdOn, gdWhy, gdCheck, gdInfo, guideNav, guideRow, /* v2.37 */ endingInfo, endingSee, /* v2.35 */ motherInfo, motherGoal, motherGo, motherSeal, motherIntent, motherCut: it => MOTHER_CUT[it] || [], motherCutTxt, /* v2.34 */ mlandInfo, mlandGoal, mlandPick, mlandGuard, tenIntent, /* v2.33 */ cordonInfo, cordonGoal, cordonDue, driveGStart, driveG, cordonBack, cordonFill, cordonDown, packOn, bugIntent, recRead, /* v2.32 */ lodgeInfo, lodgeGoal, lodgeDue, driveFStart, driveF, lodgeBack, catIntent, /* v2.31 */ passInfo, passGoal, passDue, driveEStart, driveE, passBack, passFilter, seed4Insert, passTop, passEnd, deerIntent, deerCut: () => deerCuts(), deerCutTxt: () => deerCutTxt('dswell'), /* v2.30 */ bridgeInfo, bridgeGoal, bridgeDue, driveDStart, driveD, bridgeBack, pierGo, pierDue, pierIntent, pierFar, pierCut: it => PIER_CUT[it] || [], pierCutTxt, minRouteElOf: st => minRouteEl(st), /* v2.29 */ pylonInfo, pylonGoal, pylonDue, driveCStart, driveC, pylonBack, fenceMake, fenceRest, fortSwap, sideOf, elMaxOf, minRouteEl, spiderIntent, spiderSway, /* v2.28 */ raidGo, raidOk, raidInfo, raidP, driveBStart, driveB, farmBack, farmInfo, farmGoal, farmDue, stopReg, /* v2.27 */ isBig, hwyInfo, hwyGoal, driveGo, driveBack, hwyScan, armorFix, hwyDue, /* v2.26 */ cineSeen, cineFill, /* v2.25.2 */ panelSpread, seedInsert, cityLeave, walkDock, walkCamper, depotInfo, depotGoal, atCamper, depotDue, /* v2.25 */ decoBuy, potPlace, potPlant, potHarvest, potGrow, intInfo, intOpen, roofSeeds, /* v2.24.3 */ roofFitN, panelSpot, roofRe, roofPanels, /* v2.24.1 */ roofPreview, roofInfo, roofX, roofCost, roofShut, isBridge, roofLeft, panelGot, panelTake, roofSpring, pzWrench, landGoal13, check13, roofIntent, roofVane, /* v2.24 */ codexInfo, codexList, codexTab, codexBuild, seenAdd, seenFill, /* v2.23.1 */ hLootBody3, doorX, doorTake, bumperCraft, bumperOn, landGoal11, check11, gangHeads, junkIntent, tireDue4, doorNext, landDeliver2, /* v2.23 */ statInfo, /* v2.22.4 */ lootPut, /* v2.22.4 */ lootItems, lootLayout, lootSeen, lootTake, lootTakeAll, /* v2.22.3 */ boxItems, boxLayout, boxTake, boxTakeAll, gridFit, /* v2.22.2 */ bodyOpen, bodyTake, bodyTakeAll, bodyLayout, bodyName, hLootBody, /* v2.22.1 */ camperInfo, pzStart, pzTap, pzShuffle, pzCrew, pzBoard, pzBfs, pzSolved, pzTrace, pzReset, pzLit, pzMin, pzRotN, pzParts, /* v2.22.5 */ lootLeft, hLoot, tireLoad, engineDue, tireDue, landEw, /* v2.22 */ landGo, landInfo, scrapDeliver, landGoalNext, landOf, landHere, shutAdj, /* v2.21 */ pocketCap, fleeCost, slotInfo, slotSpin, reload, rvInfo, rvNeed, vSpawn, accUpInfo, accUpStart, redeem, atkInfo, ambInfo, ambWeapon, buyAmb, shopPin, buyN, buyMax, can, canS, intentHits, intentShow, dmgAfter, diceInfo, dicePre, diceRoll, diceClose, diceBest, upgradeStart, levelInfo, lvPick, storeUpInfo, storeUp, lvGain, lvDeath, startCombat, die, shopStock, openBox, boxInfo, equipAcc, unequipAcc, amberDrop, accOn: A, seaInfo4, lightLamp, challengeWhale, whaleInfo, seaInfo3, kelpBlocked, seaAdj, cutKelp, syncHelm, repairEngine, seaInfo2, upgradeLamp, intentHidden, shopOpen, seaInfo, setSail, voyage, submitMark, toggleLamp, ringBell, regionOpen, fogCalc, zoneOf, bossInfo, challengeBoss, todInfo, rest, nextGoal, starterDue, questInfo, questRun, tideInfo, flooded, exitCost, shipInfo, buildShip, eventInfo, eventAct, xboxes, openX, reserveSupply, cancelReserve, hasK, nestMsg, tierOf, reach, depthOf, clearLastRun, passiveInfo, submitPassive, checkPassives, boxesOf, placeItem, equipPack, craft, findSpot, fitsAt, dimsOf, area, bagCells, contDims, conts, norm, isPouch, pouchEmpty, D, ADJ, regionOf, swapTake, swapInfo, fits, deepBonus, riskOf, buyIntel, unlockMetro, checkGoal, newGame, startRun, move, search, take, drop, extract, combatAct, useItem, moveItem, sell, buy, equip, unequip, heal, upgrade, upgradeInfo, build, quest, deviceInfo, buildDevice, toggleLock, needs, distToExit, used, sellPrice, countBase, built, weapon, intentDmg, validate, save, load, stashCap };
 // v2.1 배낭이 바뀌는 행동 뒤에는 잠수 헬멧을 지녔는지 바로 맞춤 [전략실장]
@@ -5530,7 +5530,7 @@ function renderBase() {
   h += '<!--§log-->' + logCard() + '<!--§settings-->' + cineReHtml() + `<div class="card"><div class="btns sm"><button data-a="snd">${SND.on ? '🔊 소리 켜짐' : '🔇 소리 꺼짐'}</button>${typeof todoBtnHtml === 'function' ? todoBtnHtml() : ''}<button data-a="help">📖 규칙 보기</button><button data-a="gearcodex">📖 도감</button><button data-a="exp">저장 내보내기</button><button data-a="imp">불러오기</button><button class="danger" data-a="reset">새 게임</button></div><div class="cpn"><b>🎟️ 쿠폰 등록</b><div class="cpn-row"><input id="cpnIn" type="text" maxlength="24" placeholder="쿠폰 번호를 넣어요" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="pri" data-a="cpn">등록</button></div>${st.gm ? '<div class="muted">🛠️ 관리자(GM) 모드예요</div>' : ''}</div>
   ${saveBox === 'exp' ? `<div class="muted" style="margin-top:6px">아래 글이 저장 데이터예요. 복사해서 메모장 등에 보관하세요. 다른 기기에서 「불러오기」에 붙여 넣으면 이어서 할 수 있어요.</div><textarea id="expTxt" readonly style="width:100%;min-height:90px;background:#101316;color:var(--ink);border:1px solid var(--line);border-radius:8px">${esc(G.save(st))}</textarea><div class="btns sm"><button data-a="copy">복사</button><button data-a="closebox">닫기</button></div>` : ''}
   ${saveBox === 'imp' ? `<div class="muted" style="margin-top:6px">내보낸 글을 붙여 넣고 「불러오기」를 누르세요. 지금 진행은 불러온 내용으로 바뀌어요(잘못된 글이면 바뀌지 않아요).</div><textarea id="impTxt" style="width:100%;min-height:90px;background:#101316;color:var(--ink);border:1px solid var(--line);border-radius:8px"></textarea><div class="btns sm"><button class="pri" data-a="doimp">불러오기</button><button data-a="closebox">닫기</button></div>` : ''}
-  <div class="muted">리커버리 시험판 v${D.version} · 자동 저장은 이 기기·이 브라우저에만 돼요</div></div>`;
+  <div class="muted">리커버리 시험판 v${typeof VIS_VER === 'string' ? VIS_VER : D.version} · 자동 저장은 이 기기·이 브라우저에만 돼요</div></div>`;
   return h;
 }
 function weaponDesc(w) { if (isRvW(w)) return rvDesc(w); /* v2.17 */ const x = G.weapon({ equip: w }), a = G.atkInfo(st, w); /* v2.14 공격 1번 피해를 보여 줌 (BOSS 요청) */
@@ -7906,16 +7906,21 @@ function olabHit(ev) { /* 자리를 옮긴 이름표를 누르면 그 물건 (�
   const L = [...sc.querySelectorAll('.olab[data-go]')].reverse();
   for (const l of L) { const r = l.getBoundingClientRect(); if (ev.clientX >= r.left - p && ev.clientX <= r.right + p && ev.clientY >= r.top - p && ev.clientY <= r.bottom + p) { const o = sceneObjs().find(x => x.id === l.dataset.go); if (o) return o; } }
   return null; }
-/* ===== v2.39 화면: 「지금 할 수 있어요」 ❗ 표시 (업무-20261211-05 · 확정본 4~5절) =====
+/* ===== v2.39 화면: 「지금 할 수 있어요」 ❗ 표시 (업무-20261211-05 · 확정본 4~5절) + v2.39.1 BOSS 폰 사진 보완 6가지 =====
    - 판정은 엔진 G.todoJobs 하나(표시 = 실행과 같은 판정). 한 번 그릴 때 한 번만 계산 · 상태 글(JSON)이 그대로면 다시 계산 안 함
-   - 거점 그림: 물건 이름표(.olab) 왼쪽 끝 ❗ (이름표 안에 들어가 olabFit·olabNarrow와 같이 움직임) · 다른 화면의 일 = 나가기/들어가기(또는 부두로 내리기)에 작은 ❗
-     아래 띠(장비 · 탐사 준비)의 일 = 그 단추에 ❗ · 창 안 = 그 일 단추 테두리 깜빡 · 4장 지도 = 출발 핀에 작은 ❗ · 큰 ❗가 있으면 길잡이 👉 줄 앞에도 ❗
-   - 큰 ❗ 1개(계속 반짝 + 통통 3px) · 작은 ❗ 한 화면 2개까지(처음 뜰 때 한 번 반짝) · 화면 움직임 끔 · 폰 움직임 줄이기 = 움직임 0
-   - 안 띄움: 꺼짐(설정) · 튜토리얼 연습 판 · 탐사 중 · 귀환 결과창 · 🔒 이름표 · 🔒(data-why) 단추 · 보관함/가방 물건 칸(건드리지 않음) · 탐사 지도 칸
-   - 설정 「❗ 할 일 표시」 = 이 기기 설정(localStorage 'recovery-todo', 게임 저장에 안 들어감 · 다른 화면 설정과 같은 방식)
+   - v2.39.1: ❗는 이름표 글자 옆이 아니라 그 물건(누르는 칸) 위쪽 가운데에 「머리 위 느낌표」로 뜸 — 이름표는 원래 자리·모양 그대로
+     자리 찾기: 그 물건 이름표 바로 위 가운데에서 가까운 차례로 훑어, ❗ 밑점이 그 물건 안(눌렀을 때 그 물건이 열리는 곳)이고
+     ❗ 상자가 다른 이름표 · 제목 띠 · 나가기/아래 단추 · 다른 ❗와 6px 넘게 떨어지고 그림 안인 첫 자리
+   - 다른 화면의 일 = 나가기/들어가기 단추 모서리에 작은 ❗ (갑판 → 부두는 「부두로 내리기」 물건 위) · 아래 띠(장비 · 탐사 준비) = 단추 모서리
+     창 안 = 그 일 단추 테두리 깜빡 · 4장 지도 = 출발 핀에 작은 ❗ · 큰 ❗가 화면에 있으면 길잡이 👉 줄 앞에도 작은 ❗
+   - 큰 ❗ = 지금 미션·목표(guideNav)의 일일 때만 0~1개(엔진) · 작은 ❗ 한 화면 2개까지 · 크기 = 배경 도트 한 알(그림 폭 ÷ 180) × 칸 수(큰 13 · 작은 8)
+   - 움직임: 큰 ❗ 위아래 4px 딱딱 끊김(steps) + 밝기 깜빡 + 둘레 도트 별 2개 번갈아 · 움직임 끔이면 ❗ 그림만 가만히(별 1개 고정)
+   - 안 띄움: 꺼짐(설정) · 튜토리얼 연습 판 · 탐사 중 · 귀환 결과창 · 🔒 이름표 · 🔒(data-why) 단추 · 보관함/가방 물건 칸 · 탐사 지도 칸
+   - 한 화면(v2.39.1): 길잡이 카드는 접힘(⚠️ 또는 제목 + 👉)이 기본, 누르면 그림 위에 겹쳐 펼침 · 거점 화면 아래 빈 자리 없앰 ·
+     그래도 조금(64px 이하) 넘치면 그림 틀을 그만큼 줄임(비율 그대로 → 이름표·누르는 칸은 그림과 함께 움직임 · 그림 폭 340px 밑으로는 안 줄임)
    맨 바깥에서 바로 실행되는 줄 없음(함수와 빈 값만) — 예전 검사가 화면 코드를 잘라 vm에서 돌림 */
-const TODO_IMG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAaCAYAAACD+r1hAAABfUlEQVR42qWUbXKCQAyGN8tZBLxLtYLnET/OVxHwNK0L6bzJAgtC/3RnMjKYJ5s3Hxjjzz4h/vS2j8dn2CElNuHZbYjzlLirRmuDX/yHIOKcJ5azLXFbwix33/Vg7cMHqBWCr8kSRIFjMzqW+k6AB7E7E78K4gypKUAeaLi9R+pYj+m5i2F3DYDuCeDJLaBqTKM3dzbsblbSEh0g+xtC4SL6agRA4KFKACDYQXQ9i17oDXkI5GlfoUb1hMCJuL0QHydAQhJ97iwABN9ozF+7bLmrzFRsQ9wKoDdkISClrd+j40b0AEC+nWkQHUspFUa7vLXTeZrcUk2rlM2HD+cgwoN0/EisApjG171vlq9/Yfh1WgF6LXBS0+dV51A8+iKWzur/73NMraTQ22I5h3RiK83paqvCSzVAH3H0DuWbiN1XpCP+08gwopHozW4RiC27ux12An2Q0Sj+Akp16iPrLkDPgg58EVQDscOW+T3GuzxdE56QrKKYr9QumTr/ArjMECXYSdIgAAAAAElFTkSuQmCC', TODO_KEY = 'recovery-todo';
-let todoSnap = null, todoRes = [], todoMs = 0, todoSeen = {}, todoLastSheet = '';
+const TODO_IMG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAANCAYAAABlyXS1AAAATElEQVR42mNgYGBgUBFg+I+OGWAS/35eguALjHAMVgCXRJL4U48siSSBIgk3GpsEQUmYAqwSyAoYSAYYAYDiIKhfcboWJIHTtejGAgASZ3FteyXTOgAAAABJRU5ErkJggg==', TODO_IMG_S = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAICAYAAAAx8TU7AAAANElEQVR42mNgYGBgUBFg+A/DDDCBfz8v/f93gRGMwRJgQagAXBCuGlkABrAKYFqEy0xklQDOcjKd9ugEYgAAAABJRU5ErkJggg==', TODO_KEY = 'recovery-todo', VIS_VER = '2.39.1', TODO_GAP = 6, TODO_BOB = 4;
+let todoSnap = null, todoRes = [], todoMs = 0, todoSeen = {}, todoLastSheet = '', gdOpen = false;
 function todoOn() { try { return localStorage.getItem(TODO_KEY) !== '0'; } catch (e) { return true; } }
 function todoSet(on) { try { localStorage.setItem(TODO_KEY, on ? '1' : '0'); } catch (e) { } }
 function todoBtnHtml() { const on = todoOn(); return `<button data-a="todotog" aria-pressed="${on}">${on ? '❗ 할 일 표시 켜짐' : '❕ 할 일 표시 꺼짐'}</button>`; }
@@ -7925,39 +7930,84 @@ function todoNow() { /* 상태 글이 같으면 지난 계산 그대로 */
 function todoScene() { return G.atCamper(st) ? 'CV' : DOCKV() ? 'DK' : SEAON() ? (outside ? 'S_out' : 'S_in') : (outside ? 'L_out' : 'L_in'); }
 function todoLabel(sc, id) { if (!sc) return null; if (sc.querySelector('.shv')) return sc.querySelector(`.shlab[data-o="${id}"]`);
   const objs = typeof sceneObjs === 'function' ? sceneObjs() : [], n = objs.findIndex(o => o.id === id); if (n < 0) return null; return sc.querySelectorAll('.olab')[n] || null; }
-function todoNav(sc, cur, to) { /* 다른 화면의 일 → 그 화면으로 가는 단추 */
-  if (cur === to || cur === 'CV') return null; if (cur === 'S_out' && to === 'DK') return todoLabel(sc, 'door');
-  const L = cur[0] === 'L', S = cur[0] === 'S' || cur === 'DK'; if ((L && to[0] === 'L') || (S && (to[0] === 'S' || to === 'DK'))) return sc.querySelector('.exitbtn'); return null; }
-function todoMark(big, fresh) { return `<i class="todo ${big ? 'b' : 's'}${fresh ? ' new' : ''}" aria-hidden="true"><img src="${TODO_IMG}" alt=""></i>`; }
-function todoClear() { document.querySelectorAll('.todo').forEach(e => e.remove()); document.querySelectorAll('.todoblink').forEach(e => e.classList.remove('todoblink')); document.querySelectorAll('.todoc,.todol,.todobig').forEach(e => e.classList.remove('todoc', 'todol', 'todobig')); document.querySelectorAll('[data-to]').forEach(e => { delete e.dataset.to; }); }
+function todoNav(sc, cur, to) { /* 다른 화면의 일 → 그 화면으로 가는 단추 (갑판 → 부두는 「부두로 내리기」 물건) */
+  if (cur === to || cur === 'CV') return null; if (cur === 'S_out' && to === 'DK') return { obj: 'door' };
+  const L = cur[0] === 'L', S = cur[0] === 'S' || cur === 'DK'; if ((L && to[0] === 'L') || (S && (to[0] === 'S' || to === 'DK'))) { const e = sc.querySelector('.exitbtn'); return e ? { el: e } : null; } return null; }
+function todoMark(big, fresh, at) { return `<i class="todo ${big ? 'b' : 's'}${fresh ? ' new' : ''}"${at || ''} aria-hidden="true"><img src="${big ? TODO_IMG : TODO_IMG_S}" alt=""></i>`; }
+function todoClear() { document.querySelectorAll('.todo').forEach(e => e.remove()); document.querySelectorAll('.todoblink').forEach(e => e.classList.remove('todoblink')); document.querySelectorAll('.todoc').forEach(e => e.classList.remove('todoc')); }
+function todoDot(sc) { /* 배경 도트 한 알(화면 px) = 그림 안쪽 폭 ÷ 180 (거점 그림은 모두 180×320 도트) */
+  const d = sc && sc.clientWidth ? sc.clientWidth / 180 : 2; document.documentElement.style.setProperty('--td', d.toFixed(3) + 'px'); return d; }
+function todoBox(e, o) { const r = e.getBoundingClientRect(); return r.width || r.height ? [r.left - o[0], r.top - o[1], r.right - o[0], r.bottom - o[1]] : null; }
+function todoGeo(sc, id) { /* 물건 하나의 자리: 담을 틀(cont) · 틀 안 좌표의 다각형 · 그 점을 누르면 이 물건이 열리는지 */
+  const shv = sc.querySelector('.shv');
+  if (shv) { const R = shv.getBoundingClientRect(), o = [R.left, R.top], B = [...shv.querySelectorAll('.sho')].reverse(), me = B.find(b => b.dataset.o === id); if (!me) return null; /* 뒤에 그린 단추가 위 = SH_O 앞쪽 */
+    const bs = B.map(b => [b.dataset.o, todoBox(b, o)]).filter(x => x[1]), r = bs.find(x => x[0] === id)[1];
+    return { cont: shv, W: R.width, H: R.height, poly: [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]], hit: (x, y) => { const f = bs.find(q => x >= q[1][0] && x <= q[1][2] && y >= q[1][1] && y <= q[1][3]); return !!f && f[0] === id; }, sk: me.dataset.k }; }
+  const ob = sceneObjs().find(x => x.id === id); if (!ob) return null; const W = sc.clientWidth, H = sc.clientHeight, sx = W / 720, sy = H / 1280;
+  const P = (ob.p ? polyOf(ob) : ob.hit) || ob.hit; if (!P) return null;
+  return { cont: sc, W, H, poly: P.map(q => [q[0] * sx, q[1] * sy]), hit: (x, y) => hitAt(x / sx, y / sy) === ob }; }
+function todoObst(sc, cont) { /* 피할 상자들(틀 안 좌표): 이름표 · 제목 띠 · 나가기 · 아래 띠 단추 · 더보기 · 이미 놓은 ❗ */
+  const R = cont.getBoundingClientRect(), o = cont === sc ? [R.left + sc.clientLeft, R.top + sc.clientTop] : [R.left, R.top], L = [];
+  for (const e of sc.querySelectorAll('.olab,.ttl,.exitbtn,.scenebar button,.more,.tutmini,.todo.onobj')) { const b = todoBox(e, o); if (b) L.push({ b, lab: e.classList.contains('olab') ? e : null }); }
+  const S = cont === sc ? [0, 0, sc.clientWidth, sc.clientHeight] : (() => { const s = sc.getBoundingClientRect(); return [s.left + sc.clientLeft - o[0], s.top + sc.clientTop - o[1], s.left + sc.clientLeft - o[0] + sc.clientWidth, s.top + sc.clientTop - o[1] + sc.clientHeight]; })();
+  return { L, S }; }
+function todoSpot(sc, id, big, d) { /* ❗ 놓을 자리 (틀 안 좌표 · ❗ 상자 왼쪽 위) — 못 찾으면 null
+     ❗ 밑점(아래 가운데)은 그 물건 안(눌렀을 때 그 물건이 열리는 곳) · 목표 = 그 물건 이름표 바로 위 가운데(물건 위에서 「이 물건」임이 가장 또렷한 곳)
+     목표에서 가까운 차례로 훑어 ❗ 상자(큰 것은 양옆 도트 별 · 위로 통통 4px 포함)가 이름표 · 제목 띠 · 단추 · 다른 ❗와 6px 넘게 떨어지고 그림 안인 첫 자리 */
+  const g = todoGeo(sc, id); if (!g) return null; const w = (big ? 7 : 5) * d, wb = (big ? 13 : 5) * d /* 큰 것은 양옆 도트 별까지 */, h = (big ? 13 : 8) * d, ob = todoObst(sc, g.cont);
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of g.poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const lab = todoLabel(sc, id), C = g.cont.getBoundingClientRect(), ox = g.cont === sc ? C.left + sc.clientLeft : C.left, oy = g.cont === sc ? C.top + sc.clientTop : C.top;
+  const lr = lab ? lab.getBoundingClientRect() : null, tx = lr ? (lr.left + lr.right) / 2 - ox : (x0 + x1) / 2, ty = lr ? lr.top - oy - TODO_GAP : y0 + (y1 - y0) / 4;
+  const stp = Math.max(3, d * 1.5), inset = 4;
+  const ok = (bx, by, gap) => { const b = [bx - wb / 2, by - h - TODO_BOB, bx + wb / 2, by]; if (b[0] < ob.S[0] + inset || b[2] > ob.S[2] - inset || b[1] < ob.S[1] + inset || b[3] > ob.S[3] - inset) return false;
+    for (const q of ob.L) if (b[0] < q.b[2] + gap && b[2] > q.b[0] - gap && b[1] < q.b[3] + gap && b[3] > q.b[1] - gap) return false; return true; };
+  const pts = []; for (let y = Math.max(y0, ty - 160); y <= Math.min(y1, ty + 160); y += stp) for (let x = Math.max(x0, tx - 140); x <= Math.min(x1, tx + 140); x += stp) { const dy = y - ty; pts.push([x, y, (x - tx) * (x - tx) + (dy > 0 ? 3 * dy * dy : dy * dy)]); } /* 이름표 아래로 가는 것은 덜 반김 */
+  pts.sort((a, b) => a[2] - b[2]);
+  for (const gap of [TODO_GAP, 2]) for (const [x, y] of pts) if (ok(x, y, gap) && g.hit(x, y)) return { cont: g.cont, left: x - w / 2, top: y - h, gap, sk: g.sk, ax: x, ay: y };
+  return null; }
 function todoPaint() { /* render() 끝에서 한 번 */
-  const t0 = performance.now(); todoClear(); window.__todo = { ms: 0, calc: 0, marks: [], blink: 0 };
+  const t0 = performance.now(); todoClear(); window.__todo = { ms: 0, calc: 0, marks: [], blink: 0, miss: 0 };
   if (!st || st.tm || st.run || st.lastRun || !todoOn()) { todoLastSheet = sheet || ''; return; }
-  const sc = document.querySelector('.scene'); const jobs = todoNow(); const cur = sc ? todoScene() : '', M = new Map();
-  for (const j of jobs) { let el = null, own = true;
+  const sc = document.querySelector('.scene'); const jobs = todoNow(); const cur = sc ? todoScene() : '', M = new Map(), d = sc ? todoDot(sc) : 2;
+  for (const j of jobs) { let t = null, own = true;
     if (!sc) break;
-    if (j.bar) el = sc.querySelector(j.bar === 'bag' ? '.scenebar [data-a="sheet"][data-k="bag"]' : '.scenebar .go');
-    else if (j.sc === cur) el = todoLabel(sc, j.o); else { el = todoNav(sc, cur, j.sc); own = false; }
-    if (!el || el.dataset.why || /🔒/.test(el.textContent)) continue;
-    const m = M.get(el) || { el, big: false, rank: j.rank, ks: [], id: el.classList.contains('olab') && !el.classList.contains('shlab') ? (own ? j.o : 'door') : '' }; if (j.big && own) m.big = true; m.rank = Math.min(m.rank, j.rank); m.ks.push(j.k); M.set(el, m); }
-  const all = [...M.values()], big = all.filter(m => m.big).slice(0, 1), small = all.filter(m => !m.big).sort((a, b) => a.rank - b.rank).slice(0, 2), seen = {};
+    if (j.bar) { const e = sc.querySelector(j.bar === 'bag' ? '.scenebar [data-a="sheet"][data-k="bag"]' : '.scenebar .go'); t = e ? { el: e } : null; }
+    else if (j.sc === cur) t = { obj: j.o }; else { t = todoNav(sc, cur, j.sc); own = false; }
+    if (!t) continue; const key = t.obj ? 'o:' + t.obj : t.el;
+    if (t.el && (t.el.dataset.why || /🔒/.test(t.el.textContent))) continue;
+    if (t.obj) { const l = todoLabel(sc, t.obj); if (l && /🔒/.test(l.textContent)) continue; }
+    const m = M.get(key) || Object.assign({ big: false, rank: j.rank, ks: [] }, t); if (j.big && own) m.big = true; m.rank = Math.min(m.rank, j.rank); m.ks.push(j.k); M.set(key, m); }
+  const all = [...M.values()], big = all.filter(m => m.big).slice(0, 1), small = all.filter(m => !m.big).sort((a, b) => a.rank - b.rank).slice(0, 2), seen = {}; let bigOn = 0;
   for (const m of big.concat(small)) { const key = cur + '|' + m.ks.join(','), fresh = !m.big && !todoSeen[key]; seen[key] = 1;
-    const lab = m.el.classList.contains('olab'); m.el.insertAdjacentHTML('afterbegin', todoMark(m.big, fresh)); if (m.big) m.el.classList.add('todobig'); /* 큰 ❗: 이름표·단추 둘레 밝은 테 */ if (!lab) m.el.classList.add('todoc'); else { m.el.classList.add('todol'); if (m.id) m.el.dataset.to = m.id; } /* ❗로 넓어진 이름표도 누르면 그 물건 (todoHit) */
-    window.__todo.marks.push({ big: m.big, ks: m.ks, lab, txt: m.el.textContent.trim().slice(0, 20) }); }
+    if (m.el) { m.el.insertAdjacentHTML('afterbegin', todoMark(m.big, fresh)); m.el.classList.add('todoc'); }
+    else { const p = todoSpot(sc, m.obj, m.big, d); if (!p) { window.__todo.miss++; continue; }
+      const tap = p.sk ? ` data-a="sheet" data-k="${p.sk}"` : ` data-to="${m.obj}"`; /* 캠핑카는 ❗를 눌러도 그 창 · 다른 곳은 ❗ 자리를 누르면 그 물건(todoHit) */
+      p.cont.insertAdjacentHTML('beforeend', todoMark(m.big, fresh, ` style="left:${p.left.toFixed(1)}px;top:${p.top.toFixed(1)}px" data-g="${p.gap}"${tap}`).replace('class="todo ', `class="todo onobj${p.sk ? ' todotap' : ''} `)); }
+    if (m.big) bigOn++; window.__todo.marks.push({ big: m.big, ks: m.ks, obj: m.obj || '', txt: m.el ? m.el.textContent.trim().slice(0, 20) : m.obj }); }
   todoSeen = seen;
-  if (big.length) { const g = [...document.querySelectorAll('.gdcard .gdl')].find(e => /^👉/.test(e.textContent.trim())); if (g) g.insertAdjacentHTML('afterbegin', todoMark(false, false).replace('class="todo s', 'class="todo g')); }
+  if (bigOn) { const g = [...document.querySelectorAll('.gdcard .gdl')].find(e => /^👉/.test(e.textContent.trim())); if (g) g.insertAdjacentHTML('afterbegin', todoMark(false, false).replace('class="todo s', 'class="todo g')); }
   /* 창 · 지도 · 운전 창 안: 이 창에서 하는 본줄기 일의 단추 테두리 깜빡 (꺼진 단추 · 🔒 단추는 안 함) */
   const box = [...document.querySelectorAll('.sheet-body, .rmodal')]; let first = null;
   for (const j of jobs) { if (!box.length) break; const inSheet = sheet && sheet === j.sheet;
     for (const sel of j.sel) for (const b of box) { if (b.classList.contains('sheet-body') && !inSheet) continue;
       b.querySelectorAll(sel).forEach(e => { if (e.disabled || e.dataset.why) return; e.classList.add('todoblink'); window.__todo.blink++; if (!first && b.classList.contains('sheet-body')) first = e; }); }
     if (j.pin >= 0) { const p = document.querySelectorAll('.map4 .m4pin')[j.pin]; if (p && !p.classList.contains('lock')) { const bb = p.querySelector('b'); if (bb && !bb.querySelector('.todo')) bb.insertAdjacentHTML('afterbegin', todoMark(false, false)); } } }
-  if (first && sheet && sheet !== todoLastSheet) try { first.scrollIntoView({ block: 'center' }); } catch (e) { }
+  if (first && sheet && sheet !== todoLastSheet) { const sb = first.closest('.sheet-body'); if (sb) { const a = first.getBoundingClientRect(), b = sb.getBoundingClientRect(); sb.scrollTop += (a.top - b.top) - (b.height - a.height) / 2; } } /* v2.39.1 창 안만 굴림(예전 scrollIntoView는 바깥 페이지까지 굴려 길잡이 카드가 위로 밀렸음) */
   todoLastSheet = sheet || ''; window.__todo.calc = todoMs; window.__todo.ms = performance.now() - t0; }
-function todoHit(ev) { /* ❗ 붙은 이름표(등대 · 갑판 · 부두)를 누르면 그 물건 — 이름표가 ❗만큼 넓어져 물건 누끼 밖으로 나가도 눌리게 (hitObj 앞) */
+function todoHit(ev) { /* ❗ 자리를 누르면 그 물건 (등대 · 갑판 · 부두 — ❗ 몸통이 물건 누끼 위쪽 밖으로 나가도 눌리게, hitObj 앞) */
   const sc = document.querySelector('.scene'); if (!sc || sc.querySelector('.shv') || typeof sceneObjs !== 'function') return null; const p = 4;
-  for (const l of sc.querySelectorAll('.olab[data-to]')) { const r = l.getBoundingClientRect(); if (ev.clientX >= r.left - p && ev.clientX <= r.right + p && ev.clientY >= r.top - p && ev.clientY <= r.bottom + p) { const o = sceneObjs().find(x => x.id === l.dataset.to); if (o) return o; } }
+  for (const l of sc.querySelectorAll('.todo[data-to]')) { const r = l.getBoundingClientRect(); if (ev.clientX >= r.left - p && ev.clientX <= r.right + p && ev.clientY >= r.top - p && ev.clientY <= r.bottom + p) { const o = sceneObjs().find(x => x.id === l.dataset.to); if (o) return o; } }
   return null; }
+function fitPaint() { /* v2.39.1 한 화면: 거점(그림 화면)에서 길잡이 카드 접기 · 아래 빈 자리 없앰 · 조금 넘치면 그림 틀 줄임 (탐사 화면은 그대로) */
+  const sc = document.querySelector('#main > .scene'), on = !!sc && !!st && !st.run; document.body.classList.toggle('atbase', on); if (!on) return;
+  const card = document.querySelector('#main > .gdcard');
+  if (card) { const kids = [...card.children]; let hide = 0; const w = kids.some(e => e.classList.contains('gdw'));
+    for (const e of kids) { const t = e.textContent.trim(); if (e.classList.contains('gdl') && /^📍/.test(t)) { e.classList.add('gdwh'); hide++; } else if (e.classList.contains('gdo')) hide++; else if (e.classList.contains('gdt') && w) { e.classList.add('gdtw'); hide++; } }
+    if (hide) { const hold = document.createElement('div'); hold.className = 'gdhold'; card.before(hold); hold.appendChild(card); card.classList.add('gdfold'); card.dataset.a = 'gdfold';
+      card.insertAdjacentHTML('beforeend', `<span class="gdtog" aria-label="${gdOpen ? '접기' : '펼치기'}">${gdOpen ? '▴' : '▾'}</span>`); hold.style.height = card.offsetHeight + 'px'; if (gdOpen) card.classList.add('open'); } }
+  sc.style.width = ''; const se = document.scrollingElement || document.documentElement, over = se.scrollHeight - innerHeight;
+  if (over > 0 && over <= 64) { const h = sc.offsetHeight - over, w = Math.floor(h * 9 / 16); if (w >= 340) sc.style.width = w + 'px'; } /* 그림 폭 340 밑으로는 안 줄임(아래 단추 글이 꺾임) → 그때는 굴려 봄 */
+  if (typeof olabFit === 'function') olabFit(); }
 /* ===== v2.33 화면: 덩굴손 칸(숨기 예고 끊기 조건 · 솟아 감기 피하기 · 감김) · 지도(⑧ 모체의 땅 · 남은 장치) · 봉쇄선 탐사 준비에 모체의 땅 카드 · 탐사 중 카드(장치 줍기 · 균사 장막 · 모체 준비 중) · 탐사 지도의 🎒 표시 ===== */
 // 큰 괴물 칸: 균사 덩굴손
 function tenPanel() { const c = st.combat, e = c.e, wk = st.equip ? st.equip.k : '', pk = st.run && st.run.cpk > 0; let h = '';
@@ -8416,14 +8466,14 @@ function render() {
   $('#main').innerHTML = h; lockPass(); if (typeof gdPass === 'function') { gdPass(); gdToastChk(); } /* v2.37 */ lootShake(); /* v2.22.3 */ /* v2.8 */
   { const rb = document.querySelector('[data-a=rbag]') || document.querySelector('[data-a=rclose]'); if (rb) try { rb.focus({ preventScroll: true }); } catch (e) {} }
   const sb1 = document.querySelector('.sheet-body'); if (sb1 && keepTop && !sheetSwitch) sb1.scrollTop = keepTop; sheetSwitch = false;
-  if (typeof todoPaint === 'function') todoPaint(); /* v2.39 ❗ */
+  if (typeof fitPaint === 'function') fitPaint(); /* v2.39.1 한 화면 */ if (typeof todoPaint === 'function') todoPaint(); /* v2.39 ❗ */
   SND.music(st.run ? 'M2' : 'M1');
 }
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-a]'); if (!el) return; if (el.dataset.why) { (typeof gdToast === 'function' ? gdToast : toast)('🔒 ' + el.dataset.why); return; } /* v2.8 · v2.37 가이드 이유 글은 낱말 줄바꿈 */
   const a = el.dataset.a, k = el.dataset.k, f = el.dataset.f, i = el.dataset.i !== undefined ? +el.dataset.i : undefined, t = el.dataset.t;
   if (fpNote(a, k, f, i)) return;
-  if (a === 'todotog') { todoSet(!todoOn()); return render(); } /* v2.39 설정 「할 일 표시」 */
+  if (a === 'todotog') { todoSet(!todoOn()); return render(); } /* v2.39 설정 「할 일 표시」 */ if (a === 'gdfold') { gdOpen = !gdOpen; return render(); } /* v2.39.1 길잡이 카드 펼치기 */
   if (dcBusy() && !el.closest('#dcw')) return; /* v2.9 판이 떠 있으면 뒤 화면(키보드 포함) 막음 */ if (v217Click(a, k, el)) return; /* v2.17 장전·리볼버 뽑기 */ if (a === 'dcpick') { dcSel = +k; return dcSync(); } if (a === 'dcroll') return dcRoll(); if (a === 'dcclose') { let r = null; act(() => { r = G.diceClose(st); }); if (r) { dcRes = r; dcKeep(r); dcResAt = performance.now(); render(); } return; } if (a === 'dcok') { if (performance.now() - dcResAt < WG_HOLD) return; dcRes = null; dcKeep(null); return render(); } /* v2.9 주사위판 */
   if (a === 'cinere') { if (!(window.__recCine && window.__recCine(k))) toast('이 화면에서는 시네마틱을 틀 수 없어요'); return; } /* v2.25.2 다시 보기 */ if (a === 'wgclose') return wgHit(null); if (a === 'wgok') { if (performance.now() - wgResAt < WG_HOLD) return; wgRes = null; wgLast = null; return render(); } /* v2.7 */
   if (a === 'lvpick') return act(() => G.lvPick(st, k)); // v2.5 레벨업 고르기는 결과창·사건 중에도 됨
