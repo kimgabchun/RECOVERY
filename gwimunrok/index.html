@@ -1175,20 +1175,22 @@ var TEX = (function () {
     g.putImageData(id, 0, 0); lg.putImageData(li, 0, 0);
     add(out.body, c); add(out.line, lc); return out;
   }
-  // 발밑 그림자: 옅은 타원을 점 무늬로
+  // 발밑 그림자: 넓고 옅은 타원 + 발에 닿는 진한 타원 (점 무늬로 하면 배경에 묻혀 떠 보임)
   function shade(w) {
     var key = 'sh:' + w;
     return once(key, function () {
-      var rx = w * 0.34, W = Math.ceil(rx) * 2 + 2, H = 8, c = canvas(W, H), g = ctx(c); g.fillStyle = 'rgba(0,0,0,0.42)'; g.beginPath(); g.ellipse(W / 2, H / 2 + 0.5, rx, 2.5, 0, 0, 7); g.fill();
-      var id = g.getImageData(0, 0, W, H), d = id.data; for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) { var i = (y * W + x) * 4; d[i + 3] = d[i + 3] / 200 > (BAY[(y & 3) * 4 + (x & 3)] + 0.5) / 16 ? 255 : 0; d[i] = d[i + 1] = d[i + 2] = 0; }
-      g.putImageData(id, 0, 0); return c;
+      var rx = Math.min(46, w * 0.44), ry = Math.max(4, rx * 0.2), W = Math.ceil(rx) * 2 + 4, H = Math.ceil(ry) * 2 + 4, c = canvas(W, H), g = ctx(c), out = g.createImageData(W, H);
+      for (var yy = 0; yy < H; yy++) for (var xx = 0; xx < W; xx++) { var u = (xx + 0.5 - W / 2) / rx, v = (yy + 0.5 - H / 2) / ry, q = Math.sqrt(u * u + v * v); out.data[(yy * W + xx) * 4 + 3] = q < 0.62 ? 165 : q < 0.84 ? 115 : q < 1 ? 60 : 0; }
+      g.putImageData(out, 0, 0); return c;
     });
   }
 
   // ── 싸움 배경(밤 묘지 880×1168의 1/3 사본)을 화면 칸 수에 맞춰 칸 평균으로 줄임. 달과 봉분이 들어가게 위쪽 기준
-  var BGW = 880, BGH = 1168, MOON_TOP = 22, GROUNDS = { 배경_밤묘지: 615, 배경_억새밭: 640, 배경_큰무덤: 716 }, grounds = {};   // GROUNDS: 땅이 시작되는 높이
+  var BGW = 880, BGH = 1168, MOON_TOP = 22, GROUNDS = { 배경_밤묘지: 615, 배경_억새밭: 640, 배경_큰무덤: 742 }, grounds = {};   // GROUNDS: 땅이 시작되는 높이
   function bg(w, h, name) {
     name = name || '배경_밤묘지'; var key = 'bg:' + name + ':' + w + 'x' + h, s = Math.max(w / BGW, h / BGH), cw = w / s, ch = h / s, x0 = (BGW - cw) / 2, y0 = Math.max(0, Math.min(MOON_TOP - 2, BGH - ch));
+    // 땅이 화면의 56%보다 아래에서 시작하면 조금 키워 아래쪽을 보임 → 설 자리가 넓어짐
+    if ((GROUNDS[name] - y0) * s > h * 0.56) { s *= 1.12; cw = w / s; ch = h / s; x0 = (BGW - cw) / 2; y0 = Math.max(0, Math.min(BGH - ch, GROUNDS[name] - h * 0.5 / s)); }
     grounds[key] = (GROUNDS[name] - y0) * s;
     once(key, function () {
       var src = img(name), sc = canvas(src.width, src.height), sg = ctx(sc), c = canvas(w, h), g = ctx(c); sg.drawImage(src, 0, 0);
@@ -1523,6 +1525,8 @@ var LOOK = {
 };
 var ART = (function () {
   'use strict';
+  // 떠다니는 귀신: 그림자는 땅에 두고 몸만 7칸 위에서 둥실거림 (땅을 딛는 귀신과 한눈에 갈리게)
+  function FLOAT(t) { return 7 + Math.round(Math.sin(t * 1.8) * 2.5); }
   function idle(id) { return LOOK[id].pic + '_대기'; }
   function back(id) { return LOOK[id].pic + '_뒤대기'; }
   // 몸짓 값 p → 그림 한 장과 자리. p: dir · rear(등) · bite/claw/skill/hit/brace/pre/up/run/down/still · crouch(0~1) · lean · bristle · back(등 돌리고 떠 있음) · alpha
@@ -1530,7 +1534,7 @@ var ART = (function () {
     var L = LOOK[id], o = { dx: 0, dy: 0, lean: 0, sink: 0, flip: false, name: '대기', alpha: p.alpha === undefined ? 1 : p.alpha };
     if (p.rear) {
       o.name = '뒤' + (p.down ? '쓰러짐' : p.bite || p.claw || p.run ? '공격' : p.skill || p.brace || p.pre || p.bristle ? L.back : '대기');
-      if (p.bristle) o.dx = Math.round(Math.sin(t * 55) * 1.2); if (L.float && !p.down) o.dy = -Math.round(Math.sin(t * 1.6) * 1.5);
+      if (p.bristle) o.dx = Math.round(Math.sin(t * 55) * 1.2); if (L.float && !p.down) o.dy = -FLOAT(t);
       o.sink = !p.down && !p.bite && !p.claw && !p.still && Math.sin(t * 2.3) > 0.6 ? 1 : 0;
     } else {
       for (var i = 0; i < L.front.length; i++) if (p[L.front[i][0]]) { o.name = L.front[i][1]; break; }
@@ -1540,7 +1544,7 @@ var ART = (function () {
       if (p.bristle) o.dx = Math.round(Math.sin(t * 55) * 1.2 * p.bristle);
       if (p.crouch && L.crouch) { o.sink = 5 * p.crouch; o.lean += L.face * 2 * p.crouch; }
       else if (!p.run && !p.up && !p.claw && !p.bite && !p.down && !p.still) o.sink = Math.sin(t * L.breathe[0]) > L.breathe[1] ? 1 : 0;
-      if (L.float && !p.down) o.dy -= Math.round(Math.sin(t * 1.6) * 1.5);
+      if (L.float && !p.down) o.dy -= FLOAT(t);
     }
     o.name = L.pic + '_' + o.name; return o;
   }
@@ -1559,7 +1563,7 @@ class Actor extends Phaser.GameObjects.Container {
   pose(p, t, o) {
     o = o || {}; var q0 = ART.frames(this.gid, p, t, o.gone), s = q0.s, a = s.alpha, solid = q0.solid, T = q0.T, k = q0.k, me = this;
     [[this.line, T.line], [this.body2, T.body], [this.hurt, T.body]].forEach(function (q) { if (q[0].texture.key !== q[1]) q[0].setTexture(q[1]); q[0].setOrigin(T.ox, T.oy).setScale(k, 1).setPosition(s.dx, s.dy); });
-    if (this.shade.texture.key !== T.shade) this.shade.setTexture(T.shade); this.shade.setPosition(s.dx, 0).setAlpha(a);
+    if (this.shade.texture.key !== T.shade) this.shade.setTexture(T.shade); var fl = LOOK[this.gid].float && !p.down; this.shade.setPosition(s.dx, fl ? 0 : -1).setScale(fl ? 0.72 : 1).setAlpha(fl ? a * 0.75 : a);
     this.line.setVisible(solid); this.line.setTint(o.edge || 0x07080d); if (o.shake) { me.line.x += Math.round(Math.sin(t * 37) * 1.2); me.line.y += Math.round(Math.cos(t * 29)); }
     this.hurt.setVisible(!!(o.hurt && o.hurt > 0.6)); this.shape = s.name; return this;
   }
@@ -2290,7 +2294,7 @@ class FightScene extends StageScene {
 
   // ── 자리: 상대는 오른쪽 위(이름표는 머리 위), 우리는 왼쪽 아래(이름표는 발밑). 교체해도 상대가 안 움직이게 다섯 중 가장 큰 키로 잡음
   cast() {
-    if (!this.st) return super.cast(); const M = this.M, s = this.st, eh = TEX.size(ART.idle(s.foe.id))[1], uh = s.us.reduce((a, u) => Math.max(a, TEX.size(ART.back(u.id))[1]), 0), top = Math.round(112 / M.s), yu = M.bh - Math.round((M.band + 42) / M.s), ye = Math.max(top + eh, Math.min(Math.round(M.ground + 12 / M.s), yu - uh + 3));
+    if (!this.st) return super.cast(); const M = this.M, s = this.st, eh = TEX.size(ART.idle(s.foe.id))[1], top = Math.round(112 / M.s), yu = M.bh - Math.round((M.band + 42) / M.s), ye = Math.max(top + eh, Math.round(M.ground + Math.max(8, (yu - M.ground) * 0.36)));   // 상대도 배경의 '땅' 위에: 땅이 시작되는 줄과 우리 줄 사이 36%
     const at = (k, x, y) => { const w = this.art(k)[0]; return { x: Math.round(GW.clamp(M.bw * x, w / 2 + 1, M.bw - w / 2 - 1)), y: y }; }; this.P = { us: at('us', 0.3, yu), them: at('them', 0.7, ye) }; return ['them', 'us'].map(k => ({ k: k, id: this.unit(k).id, x: this.P[k].x, y: this.P[k].y }));
   }
   dress() {
@@ -2366,7 +2370,7 @@ class FightScene extends StageScene {
     g.setAlpha(on ? 1 : 0.45); if (on) UI.zone(this, c, q[0], 0, 0, w, h, () => this.choose(q[0]), { fx: () => UI.flash(this, im) });
   }
   // 상대 발치의 "찍으면 담김 · 찍으면 끊김" (표적은 늘 하나라 고르지 않음)
-  mark1(on) { const g = this.tgtG, M = this.M, f = this.st.foe; g.removeAll(true); if (!on) return; const t = DUEL.capturable(f) ? '찍으면 담김' : DUEL.cuttable(f) ? '찍으면 끊김' : ''; if (!t) return; const p = this.P.them, x = M.ox + p.x * M.s, y = Math.round(M.oy + p.y * M.s), w = Math.ceil(UI.measure(t, 's', 11)) + 12, X = Math.round(GW.clamp(x - w / 2, 2, M.W - w - 2)); UI.box(this, g, X, y - 19, w, 17, { r: 4, fill: '#1a120c' }).setAlpha(0.8); const l = UI.text(this, g, X + w / 2, y - 19, t, { s: 11, c: UI.C.gold, a: 'center', maxW: w }); l.y = GW.px(l.y + (17 - l.ch) / 2); }
+  mark1(on) { const g = this.tgtG, M = this.M, f = this.st.foe; g.removeAll(true); if (!on) return; const t = DUEL.capturable(f) ? '찍으면 담김' : DUEL.cuttable(f) ? '찍으면 끊김' : ''; if (!t) return; const p = this.P.them, x = M.ox + p.x * M.s, y = Math.round(M.oy + p.y * M.s), w = Math.ceil(UI.measure(t, 's', 11)) + 12, X = Math.round(GW.clamp(x - w / 2, 2, M.W - w - 2)); UI.box(this, g, X, y + 7, w, 17, { r: 4, fill: '#1a120c' }).setAlpha(0.8); const l = UI.text(this, g, X + w / 2, y + 7, t, { s: 11, c: UI.C.gold, a: 'center', maxW: w }); l.y = GW.px(l.y + (17 - l.ch) / 2); }
 
   // ── 차례
   next() {
