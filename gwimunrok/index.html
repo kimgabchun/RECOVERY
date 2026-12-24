@@ -494,7 +494,10 @@ var GW = (function () {
     old1back: '없어진 것도 찍힌다.',
     new1back: '첫 장. 손이 떨려 반은 흔들렸다.',
     mom0: '그 사진기… 엄마가 평생 끼고 살던 거야. 어디에 쓰는지는 끝내 말해 주지 않았어.',   // 다시짜기 v0.1 4절(제안): 어머니 첫마디 앞
-    todo1: '옛 사진 1과 같은 풍경을 찾아 찍는다.', todo2: '옛 사진 2와 같은 풍경을 찾아 찍는다.', todo3: '옛 사진 3과 같은 풍경을 찾아 찍는다.', todoHut: '문이 열린 움막에 들어가 본다.', todoTomb: '큰 무덤에 들어가 귀문을 닫는다.',   // 사진첩 첫 장 '지금 할 일'(제안) · 지도에 길 표시 없음
+    todo1: '옛 사진 1과 같은 풍경을 찾아 찍는다.', todo2: '옛 사진 2와 같은 풍경을 찾아 찍는다.', todo3: '옛 사진 3과 같은 풍경을 찾아 찍는다.', todoHut: '문이 열린 움막에 들어가 본다.', todoTomb: '큰 무덤에 들어가 귀문을 닫는다.', todoFuse: '두 사진을 겹쳐 새 귀신을 만든다.', todoDex: '1장의 귀신을 모은다.',   // 할 일 장(제안) · 지도에 길 표시 없음
+    // 지도 위쪽 띠(제안, 쉬운 화면 v0.1): 장소 이름은 말하고 방향 · 거리는 말하지 않음
+    band: { toGrave: '묘지로 가자', toDeep: '묘지 깊은 곳으로 가자', deeper: '더 깊은 곳으로 가자', toFront: '묘지 입구로 가자', 1: '사진 속 소나무 길을 찾아 찍자', 2: '사진 속 감나무 봉분을 찾아 찍자', 3: '사진 속 돌문 앞에서 찍자', hut: '문이 열린 움막에 들어가 보자', tomb: '큰 무덤에서 귀문을 닫자',
+      fuse: '두 사진을 겹쳐 새 귀신을 만들자', fuseHome: '마을로 돌아가 두 사진을 겹치자', dex: '이곳의 귀신을 찍어 모으자', dexHut: '움막의 귀신을 찍자', film: '마을로 돌아가 필름을 채우자', again: '마을에 다녀오면 귀신이 또 나와요', end: '1장을 모두 마쳤어요 · 2장은 준비 중이에요', tired: '귀신들이 지쳤어요 · 마을에 가면 다 나아요' },
     mom1: '할머니 방은 천천히 치우자. 그 사진기, 아직도 있었네.',
     // 어머니: 이야기가 나아간 만큼 다른 말 (제안, 비서실장 2026-12-24)
     momFog: '안개가 짙지? 할머니는 이 사진이랑 똑같은 데서 찍으면 걷힌다고 하셨어.',
@@ -539,8 +542,34 @@ var GW = (function () {
   function find(s) { var f = s.flags, it = s.items; return !f.spot1 ? 1 : it.옛사진3 && !f.spot3 ? 3 : f.spot3 && !f.gate1 ? 0 : it.옛사진2 && !f.spot2 ? 2 : 0; }
   // 찍으면 열리는 길의 글. 이미 열려 있으면(옛 저장) 길 이야기를 안 함
   function way(s, no) { return no === 2 && s.items.옛사진3 ? TXT.way0 : TXT['way' + no]; }
-  // 사진첩 첫 장 '지금 할 일'
-  function todo(s) { var n = find(s), f = s.flags; return n ? TXT['todo' + n] : !s.items.옛사진3 && !f.gate1 ? TXT.todoHut : !f.gate1 ? TXT.todoTomb : ''; }
+  // ── 지금 할 일 하나. 지도의 띠 · 할 일 장 · 막힌 곳 말 · 어머니 말이 모두 여기(와 find)에서 나옴
+  //  stage: 1 · 2 · 3 옛 사진 / hut 움막 / tomb 큰 무덤 / fuse 겹쳐 인화 / dex 귀신 모으기 / end 다 마침
+  function owns(s, g) { return s.mons.some(function (e) { return e.g === g; }); }
+  function known(s, g) { return !!s.dex[g] || owns(s, g); }
+  // 1장 귀신 모으기: 지금 실제로 만날 수 있는 종류만 셈. 잔류사념은 첫 자리에서 한 번만 나오므로, 굳기 전에 잃었으면 셈에서 뺌
+  function goal(s) { var L = CATCH.filter(function (g) { return known(s, g) || g !== 'B44' || !s.flags.spot1; }), miss = L.filter(function (g) { return !known(s, g); }); return { have: L.length - miss.length, all: L.length, miss: miss }; }
+  function fuseSoon(s) { return FUSE.some(function (f) { return !known(s, f.out) && f.of.every(function (g) { return owns(s, g); }); }); }
+  function stage(s) { var n = find(s); return n ? n : !s.flags.gate1 ? (s.items.옛사진3 ? 'tomb' : 'hut') : fuseSoon(s) ? 'fuse' : goal(s).miss.length ? 'dex' : 'end'; }
+  var AT = { grave: ['B40', 'B42', 'B35'], deep: ['B32', 'B34', 'B38'] };   // 어디서 만나는지
+  // 지도의 띠: 지금 있는 곳(area)에서 할 수 있는 말. left(구역) → 이번 나들이에 아직 남은 귀신 종류. 방향 · 거리는 말하지 않음
+  function now(s, area, left) {
+    var k = stage(s), B = TXT.band, t, G; if (k === 'end') t = B.end; else if (k === 'fuse') t = area === 'village' ? B.fuse : B.fuseHome;
+    else if (k === 'dex') {
+      G = goal(s); var cnt = ' · 귀신 ' + G.have + '/' + G.all, want = G.miss.slice(); FUSE.forEach(function (f) { if (want.indexOf(f.out) >= 0) want = want.concat(f.of.filter(function (g) { return !owns(s, g); })); });
+      var there = function (a) { return AT[a].filter(function (g) { return want.indexOf(g) >= 0; }); }, now1 = function (a) { var L = left ? left(a) : AT[a]; return there(a).filter(function (g) { return L.indexOf(g) >= 0; }); };
+      if (area === 'village') t = (there('grave').length ? B.toGrave : B.toDeep) + cnt; else if (s.film <= 0) t = B.film; else { var here = now1(area), other = now1(area === 'grave' ? 'deep' : 'grave'); t = here.length ? (here.length === 1 && here[0] === 'B38' ? B.dexHut : B.dex) + cnt : other.length ? (area === 'grave' ? B.deeper : B.toFront) + cnt : B.again; }
+    } else if (k === 1) t = area === 'village' ? B.toGrave : area === 'grave' ? B[1] : B.toFront; else t = area === 'village' ? B.toDeep : area === 'grave' ? B.deeper : B[k];
+    return { key: String(k), t: t, pic: k === 1 || k === 2 || k === 3 ? '옛사진' + k : { hut: '지도_움막', tomb: '지도_큰무덤열림', fuse: '아이콘_사진첩', dex: '아이콘_사진기', end: '아이콘_쪽지' }[k] };
+  }
+  // 할 일 장: 1장의 단계를 차례로. [글, 끝남, 지금]. 아직 안 온 것은 '?'
+  function steps(s) {
+    var k = stage(s), f = s.flags, G = goal(s), over = !!f.gate1; return [[1, TXT.todo1, f.spot1], [2, TXT.todo2, f.spot2], ['hut', TXT.todoHut, s.items.옛사진3], [3, TXT.todo3, f.spot3], ['tomb', TXT.todoTomb, f.gate1], ['fuse', TXT.todoFuse, FUSE.every(function (q) { return known(s, q.out); })], ['dex', TXT.todoDex + ' ' + G.have + '/' + G.all, !G.miss.length]]
+      .map(function (q) { var on = q[0] === k, late = q[0] === 'fuse' || q[0] === 'dex'; return { key: String(q[0]), done: !!q[2] && !(late && !over), now: on, t: on || q[2] && !(late && !over) || (over && late) ? q[1] : '?' }; });
+  }
+  function todo(s) { var k = stage(s); return k === 'end' ? TXT.band.end : steps(s).filter(function (q) { return q.key === String(k); })[0].t; }
+  // 등급: 능력치 표의 등급, 싸우지 않는 귀신은 갈래 글의 첫 글자
+  var GRADES = ['SSS', 'SS', 'S', 'A', 'B', 'C', 'D'];
+  function grade(g) { var q = STATS_.ghosts[g]; return q ? q.grade : GHOST[g].kind.split(' ')[0]; }
   // ── 귀신 (표: 기본도감 · 능력치밸런스). 삽살개는 표에 없는 제안 값
   var GHOST = {
     SAP: { no: 0, name: '삽살개', kind: '할머니의 개', desc: '', skill: '물고 2차례 받는 피해 20% 줄임', fight: true },
@@ -565,20 +594,20 @@ var GW = (function () {
   // ── 물건 도감: 분류 차례(무기 · 장신구 · 귀중품 · 그 밖의 물건) · 효과 · 얻는 곳 · 쓰는 곳 (CLAUDE.md 5번 도감 규칙)
   var CATS = ['무기', '장신구', '귀중품', '그 밖의 물건'];
   var ITEMS = {
-    사진기: { cat: '귀중품', icon: '아이콘_사진기', name: '사진기', fx: '귀신의 순간을 찍어 사진첩에 담음. 싸움에서 한 차례에 한 번, 필름 1장', get: '할머니 집 서랍 (오프닝)', use: '싸움의 렌즈 · 지도에서 옛 사진과 같은 풍경 앞의 렌즈(필름을 안 씀)' },
-    사진첩: { cat: '귀중품', icon: '아이콘_사진첩', name: '사진첩', fx: '담은 귀신의 종류를 모음 (70칸)', get: '할머니 집 서랍 (오프닝)', use: '지도 오른쪽 아래 사진첩 단추' },
-    보관함: { cat: '귀중품', icon: '아이콘_서랍', name: '사진 보관함', fx: '담은 귀신 사진을 150장까지 둠. 함께 가는 다섯은 따로', get: '처음부터 있음', use: '사진첩 단추 → 보관함 칸' },
-    쪽지: { cat: '귀중품', icon: '아이콘_쪽지', name: '할머니의 쪽지', fx: '할머니의 글', get: '사진첩 속 (오프닝)', use: '사진첩 · 쪽지 칸에서 읽음' },
-    옛사진1: { cat: '귀중품', icon: '옛사진1', name: '옛 사진 1', fx: '돌탑과 소나무 풍경. 같은 풍경을 찍으면 안개가 걷히고 억새가 누움', get: '쪽지 속 (오프닝)', use: '묘지 입구 · 같은 풍경 앞에서 렌즈' },
-    새사진1: { cat: '귀중품', icon: '아이콘_빈사진', name: '첫 자리 사진', fx: '할머니의 첫 자리에서 겹쳐 찍은 사진. 잔류사념이 담김', get: '옛 사진 1과 같은 풍경을 찍으면', use: '사진첩 · 쪽지 칸에서 봄' },
-    옛사진2: { cat: '귀중품', icon: '옛사진2', name: '옛 사진 2', fx: '풀이 안 난 봉분과 감나무 풍경. 같은 풍경을 찍으면 움막 문이 열림', get: '옛 사진 1 뒤에 붙어 있음 (첫 자리를 찍으면)', use: '묘지 깊은 곳 · 같은 풍경 앞에서 렌즈' },
-    새사진2: { cat: '귀중품', icon: '새사진2', name: '둘째 자리 사진', fx: '풀이 안 난 봉분 앞에서 겹쳐 찍은 사진', get: '옛 사진 2와 같은 풍경을 찍으면', use: '사진첩 · 쪽지 칸에서 봄' },
-    옛사진3: { cat: '귀중품', icon: '옛사진3', name: '옛 사진 3', fx: '돌문 풍경. 같은 풍경을 찍으면 큰 무덤이 열림', get: '묘지 깊은 곳의 움막 안 (둘째 자리를 찍으면 문이 열림)', use: '묘지 깊은 곳 · 같은 풍경 앞에서 렌즈' },
-    새사진3: { cat: '귀중품', icon: '새사진3', name: '셋째 자리 사진', fx: '큰 무덤 앞에서 겹쳐 찍은 사진. 누군가의 소매가 보임', get: '옛 사진 3과 같은 풍경을 찍으면', use: '사진첩 · 쪽지 칸에서 봄' },
-    옛사진4: { cat: '귀중품', icon: '옛사진4', name: '옛 사진 4', fx: '할머니가 찍은 넷째 풍경. 무너져 가는 빈집', get: '큰 무덤의 귀문을 닫으면', use: '사진첩 · 쪽지 칸에서 봄' },
-    필름: { cat: '그 밖의 물건', icon: '아이콘_필름', name: '필름', fx: '싸움과 움막에서 셔터 한 번에 1장. 옛 사진 풍경을 찍을 때는 안 씀', get: '할머니 서랍 · 마을에서 나갈 때마다 8장까지 공짜로 채움', use: '싸움의 찰칵 · 움막의 찰칵' },
-    약과: { cat: '그 밖의 물건', icon: '아이콘_약과', name: '약과', fx: '싸우는 귀신 하나의 혼 40% 회복', get: '방물장수 (말을 걸면 2개까지 채움)', use: '사진첩 단추 → 함께 칸에서 먹임 · 큰 무덤에서 다음 상대가 나오기 전 (나들이에 2개까지)' },
-    엽전: { cat: '그 밖의 물건', icon: '아이콘_엽전', name: '엽전', fx: '돈', get: '싸움에서 귀신을 쓰러뜨리면 한 마리에 1닢', use: '앞으로 쓰일 곳이 생겨요' }
+    사진기: { cat: '귀중품', icon: '아이콘_사진기', name: '사진기', one: '귀신의 순간을 찍어요', fx: '귀신의 순간을 찍어 사진첩에 담음. 싸움에서 한 차례에 한 번, 필름 1장', get: '할머니 집 서랍 (오프닝)', use: '싸움의 렌즈 · 지도에서 옛 사진과 같은 풍경 앞의 렌즈(필름을 안 씀)' },
+    사진첩: { cat: '귀중품', icon: '아이콘_사진첩', name: '사진첩', one: '귀신과 할 일을 봐요', fx: '담은 귀신의 종류를 모음 (70칸)', get: '할머니 집 서랍 (오프닝)', use: '지도의 사진첩 단추 · 귀신 / 도감 / 쪽지 칸' },
+    보관함: { cat: '귀중품', icon: '아이콘_서랍', name: '사진 보관함', one: '귀신 사진을 150장까지 둬요', fx: '담은 귀신 사진을 150장까지 둠. 함께 가는 다섯은 따로', get: '처음부터 있음', use: '사진첩 단추 → 귀신 칸의 오른쪽 (30칸씩 다섯 쪽)' },
+    쪽지: { cat: '귀중품', icon: '아이콘_쪽지', name: '할머니의 쪽지', one: '할머니가 남긴 글', fx: '할머니의 글', get: '사진첩 속 (오프닝)', use: '사진첩 단추 → 쪽지 칸에서 읽음' },
+    옛사진1: { cat: '귀중품', icon: '옛사진1', name: '옛 사진 1', one: '찍으면 안개가 걷혀요', fx: '돌탑과 소나무 풍경. 같은 풍경을 찍으면 안개가 걷히고 억새가 누움', get: '쪽지 속 (오프닝)', use: '묘지 입구 · 같은 풍경 앞에서 렌즈' },
+    새사진1: { cat: '귀중품', icon: '아이콘_빈사진', name: '첫 자리 사진', one: '할머니의 첫 자리', fx: '할머니의 첫 자리에서 겹쳐 찍은 사진. 잔류사념이 담김', get: '옛 사진 1과 같은 풍경을 찍으면', use: '사진첩 단추 → 쪽지 칸에서 봄' },
+    옛사진2: { cat: '귀중품', icon: '옛사진2', name: '옛 사진 2', one: '찍으면 움막 문이 열려요', fx: '풀이 안 난 봉분과 감나무 풍경. 같은 풍경을 찍으면 움막 문이 열림', get: '옛 사진 1 뒤에 붙어 있음 (첫 자리를 찍으면)', use: '묘지 깊은 곳 · 같은 풍경 앞에서 렌즈' },
+    새사진2: { cat: '귀중품', icon: '새사진2', name: '둘째 자리 사진', one: '할머니의 둘째 자리', fx: '풀이 안 난 봉분 앞에서 겹쳐 찍은 사진', get: '옛 사진 2와 같은 풍경을 찍으면', use: '사진첩 단추 → 쪽지 칸에서 봄' },
+    옛사진3: { cat: '귀중품', icon: '옛사진3', name: '옛 사진 3', one: '찍으면 큰 무덤이 열려요', fx: '돌문 풍경. 같은 풍경을 찍으면 큰 무덤이 열림', get: '묘지 깊은 곳의 움막 안 (둘째 자리를 찍으면 문이 열림)', use: '묘지 깊은 곳 · 같은 풍경 앞에서 렌즈' },
+    새사진3: { cat: '귀중품', icon: '새사진3', name: '셋째 자리 사진', one: '할머니의 셋째 자리', fx: '큰 무덤 앞에서 겹쳐 찍은 사진. 누군가의 소매가 보임', get: '옛 사진 3과 같은 풍경을 찍으면', use: '사진첩 단추 → 쪽지 칸에서 봄' },
+    옛사진4: { cat: '귀중품', icon: '옛사진4', name: '옛 사진 4', one: '무너져 가는 빈집', fx: '할머니가 찍은 넷째 풍경. 무너져 가는 빈집', get: '큰 무덤의 귀문을 닫으면', use: '사진첩 단추 → 쪽지 칸에서 봄' },
+    필름: { cat: '그 밖의 물건', icon: '아이콘_필름', name: '필름', one: '셔터 한 번에 1장', fx: '싸움과 움막에서 셔터 한 번에 1장. 옛 사진 풍경을 찍을 때는 안 씀', get: '할머니 서랍 · 마을에서 나갈 때마다 8장까지 공짜로 채움', use: '싸움의 찰칵 · 움막의 찰칵' },
+    약과: { cat: '그 밖의 물건', icon: '아이콘_약과', name: '약과', one: '혼을 40% 채워요', fx: '싸우는 귀신 하나의 혼 40% 회복', get: '방물장수 (말을 걸면 2개까지 채움)', use: '사진첩 단추 → 귀신 칸에서 다친 귀신을 골라 먹임 · 큰 무덤에서 다음 상대가 나오기 전 (나들이에 2개까지)' },
+    엽전: { cat: '그 밖의 물건', icon: '아이콘_엽전', name: '엽전', one: '귀신을 쓰러뜨리면 1닢', fx: '돈', get: '싸움에서 귀신을 쓰러뜨리면 한 마리에 1닢', use: '앞으로 쓰일 곳이 생겨요' }
   };
   // 게임이 들고 다니는 물건 이름 (저장 값 · 위 줄 · 편성에 나오는 것). 검사: 모두 ITEMS에 있어야 함
   var CARRY = ['사진기', '사진첩', '보관함', '쪽지', '옛사진1', '새사진1', '옛사진2', '새사진2', '옛사진3', '새사진3', '옛사진4', '필름', '약과', '엽전'];
@@ -597,7 +626,7 @@ var GW = (function () {
   var PLACE = { home: '할머니의 사진첩', grave: '묘지 입구', deep: '묘지 깊은 곳', tomb: '큰 무덤', village: '마을' };
   var ZONES = ['village', 'grave', 'deep'];   // 서 있을 수 있는 구역 (저장 값 검사에 씀)
   var BGS = ['배경_밤묘지', '배경_억새밭', '배경_큰무덤'];   // 싸움 배경 (담은 사진의 배경도 이 가운데 하나)   // 담은 곳 이름
-  var api = { TXT: TXT, GHOST: GHOST, CATCH: CATCH, AREA_GHOSTS: AREA_GHOSTS, BASIC: BASIC, MIXED: MIXED, CATS: CATS, ITEMS: ITEMS, CARRY: CARRY, FILM: FILM, YAK: YAK, MONEY: MONEY, MAXHP: MAXHP, el: el, elLine: elLine, getOf: getOf, useOf: useOf, SHADOW: SHADOW, PLACE: PLACE, TALK: TALK, find: find, way: way, todo: todo, FUSE: FUSE, BOSS: BOSS, ZONES: ZONES, BGS: BGS };
+  var api = { TXT: TXT, GHOST: GHOST, CATCH: CATCH, AREA_GHOSTS: AREA_GHOSTS, BASIC: BASIC, MIXED: MIXED, CATS: CATS, ITEMS: ITEMS, CARRY: CARRY, FILM: FILM, YAK: YAK, MONEY: MONEY, MAXHP: MAXHP, el: el, elLine: elLine, getOf: getOf, useOf: useOf, SHADOW: SHADOW, PLACE: PLACE, TALK: TALK, find: find, way: way, stage: stage, now: now, steps: steps, goal: goal, todo: todo, grade: grade, GRADES: GRADES, FUSE: FUSE, BOSS: BOSS, ZONES: ZONES, BGS: BGS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DATA = api;
 })(this);
 
@@ -635,8 +664,9 @@ var GW = (function () {
   function has(s, g) { return s.mons.some(function (e) { return e.g === g; }); }
   function known(s, g) { return g === HOME || !!s.dex[g] || has(s, g); }   // 사진첩(종류)에 있음: 한 번이라도 굳었거나 지금 가지고 있음
   function fixedKind(s, g) { return g === HOME || !!s.dex[g] || s.mons.some(function (e) { return e.g === g && !e.w; }); }
-  // 보관함 차례 바꿔 보기: n 담은 차례 · g 종류 · hp 혼(적게 남은 것부터)
-  function sorted(s, by) { var no = function (g) { return D.GHOST[g].no; }, r = function (e) { return max(e.g) ? e.hp / max(e.g) : 2; }; return box(s).sort(function (a, b) { return (by === 'g' ? no(a.g) - no(b.g) : by === 'hp' ? r(a) - r(b) : 0) || a.n - b.n; }); }
+  // 보관함 차례 바꿔 보기: new 새로 담은 것부터 · gr 등급 · g 종류 · n 담은 차례 · hp 혼(적게 남은 것부터)
+  function rank(g) { return D.GRADES.indexOf(D.grade(g)); }
+  function sorted(s, by) { var no = function (g) { return D.GHOST[g].no; }, r = function (e) { return max(e.g) ? e.hp / max(e.g) : 2; }; return box(s).sort(function (a, b) { return (by === 'g' ? no(a.g) - no(b.g) : by === 'gr' ? rank(a.g) - rank(b.g) || no(a.g) - no(b.g) : by === 'hp' ? r(a) - r(b) : 0) || (by === 'n' || by === 'hp' ? a.n - b.n : b.n - a.n); }); }
 
   // ── 바꾸기
   function drain(s) { while (s.pend.length && boxCount(s) < LIM.box) s.pend.shift(); }   // 보관함에 자리가 나면 기다리던 개체가 들어감
@@ -657,6 +687,24 @@ var GW = (function () {
     if (out === undefined || out === null) { if (s.party.length >= LIM.party) return false; s.party.push(n); drain(s); return true; }
     if (i < 0 || (!(e.hp > 0) && !aliveBut(s, out))) return false; s.party[i] = n; return true;
   }
+  // 못 하는 까닭 한 줄('' 이면 됨)
+  var ALIVE = '혼이 남은 귀신이 하나는 있어야 해요';
+  function whyJoin(s, n, out) { var e = get(s, n); if (!e) return '없는 귀신이에요'; if (!canFight(e.g)) return '싸우지 않는 귀신은 함께 갈 수 없어요'; if (out === undefined || out === null) return s.party.length >= LIM.party ? '다섯 자리가 다 찼어요' : ''; return !(e.hp > 0) && !aliveBut(s, out) ? ALIVE : ''; }
+  function whyBench(s, n) { return !aliveBut(s, n) ? ALIVE : boxCount(s) >= LIM.box ? '보관함이 가득 찼어요' : ''; }
+  // 함께 가는 다섯을 한 번에 정함(알아서 짜기 · 되돌리기). 개체는 그대로, 자리만. 하나라도 안 맞으면 아무것도 안 바꿈
+  function setParty(s, list) {
+    var ok = list.length > 0 && list.length <= LIM.party && list.every(function (n, i) { var e = get(s, n); return e && canFight(e.g) && s.pend.indexOf(n) < 0 && list.indexOf(n) === i; }) && list.some(function (n) { return get(s, n).hp > 0; });
+    if (!ok || s.mons.length - list.length - s.pend.length > Math.max(LIM.box, boxCount(s))) return false; s.party = list.slice(); drain(s); return true;
+  }
+  // 가장 좋은 다섯: 혼이 남은 것 가운데 등급 높은 순, 같은 종류는 하나씩 먼저(그 종류에서는 혼이 많은 것 → 지금 함께 가는 것 → 먼저 담은 것). 모자라면 지금 함께 가는 귀신으로 채움
+  function best(s) {
+    var on = function (e) { return s.party.indexOf(e.n) >= 0 ? 0 : 1; }, L = s.mons.filter(function (e) { return canFight(e.g) && e.hp > 0 && s.pend.indexOf(e.n) < 0; }).sort(function (a, b) { return rank(a.g) - rank(b.g) || b.hp / max(b.g) - a.hp / max(a.g) || on(a) - on(b) || a.n - b.n; }), kinds = {}, one = [], more = [];
+    L.forEach(function (e) { if (kinds[e.g]) more.push(e.n); else { kinds[e.g] = 1; one.push(e.n); } }); var out = one.concat(more).slice(0, LIM.party); s.party.forEach(function (n) { if (out.length < LIM.party && out.indexOf(n) < 0) out.push(n); }); return out;
+  }
+  function sameParty(s, list) { return list.length === s.party.length && list.every(function (n) { return s.party.indexOf(n) >= 0; }); }
+  // 정리하기: 보관함의 여러 장을 한 번에. 삽살개 · 함께 가는 귀신이 하나라도 섞이면 아무것도 안 함
+  function whyTidy(s, n) { var e = get(s, n); return !e ? '없는 귀신이에요' : e.g === HOME ? '삽살개는 놓아줄 수 없어요' : s.party.indexOf(n) >= 0 ? '함께 가는 귀신은 고를 수 없어요' : ''; }
+  function releaseMany(s, list) { if (!list.length || list.some(function (n) { return whyTidy(s, n); })) return 0; var c = s.mons.length; list.forEach(function (n) { drop(s, n); }); drain(s); return c - s.mons.length; }
   // 보관함에 두기
   function bench(s, n) { if (s.party.indexOf(n) < 0 || boxCount(s) >= LIM.box || !aliveBut(s, n)) return false; s.party = s.party.filter(function (q) { return q !== n; }); return true; }
   function swap(s, i, j) { var p = s.party; if (!(i in p) || !(j in p) || i === j) return false; var t = p[i]; p[i] = p[j]; p[j] = t; return true; }
@@ -664,6 +712,10 @@ var GW = (function () {
   function feed(s, n) { var e = get(s, n), m = e ? max(e.g) : 0; if (s.yak <= 0 || !m || e.hp >= m || s.party.indexOf(n) < 0) return false; s.yak--; e.hp = Math.min(m, e.hp + Math.round(m * 0.4)); return true; }
   // ── 겹쳐 인화: 굳은 두 개체가 사라지고 새 개체 하나. 사진첩(종류)의 기록은 그대로 남음
   function recipe(ga, gb) { return D.FUSE.filter(function (f) { return (f.of[0] === ga && f.of[1] === gb) || (f.of[0] === gb && f.of[1] === ga); })[0] || null; }
+  // 지금 겹칠 수 있는 재료: 마을에서 굳은 것만, 함께 가지 않는 것 먼저. 없으면 null
+  function fusePick(s) {
+    if (s.area !== 'village' || s.pend.length) return null; for (var i = 0; i < D.FUSE.length; i++) { var f = D.FUSE[i], got = {}, ok = f.of.every(function (g) { var L = s.mons.filter(function (e) { return e.g === g && !e.w; }).sort(function (a, b) { return (s.party.indexOf(a.n) >= 0) - (s.party.indexOf(b.n) >= 0) || a.n - b.n; }); if (L[0]) got[g] = L[0].n; return !!L[0]; }); if (ok) return got; } return null;
+  }
   function whyFuse(s, a, b) {
     var x = get(s, a), y = get(s, b); if (!x || !y || a === b) return '사진 두 장을 골라 주세요'; if (!recipe(x.g, y.g)) return '겹쳐지지 않는 사진이에요'; if (x.w || y.w) return '아직 안 굳은 사진은 겹칠 수 없어요'; if (s.pend.length) return '보관함부터 비워 주세요'; return '';
   }
@@ -732,7 +784,7 @@ var GW = (function () {
   }
 
   var api = { LIM: LIM, VER: VER, HOME: HOME, fresh: fresh, sanitize: sanitize, max: max, canFight: canFight, get: get, party: party, box: box, boxCount: boxCount, fighters: fighters, newCount: newCount, has: has, known: known, fixedKind: fixedKind, sorted: sorted,
-    add: add, why: why, release: release, join: join, bench: bench, swap: swap, feed: feed, harden: harden, loseNew: loseNew, recipe: recipe, whyFuse: whyFuse, fuse: fuse, packShot: packShot, shotPose: shotPose };
+    add: add, why: why, release: release, join: join, bench: bench, whyJoin: whyJoin, whyBench: whyBench, setParty: setParty, best: best, sameParty: sameParty, whyTidy: whyTidy, releaseMany: releaseMany, fusePick: fusePick, swap: swap, feed: feed, harden: harden, loseNew: loseNew, recipe: recipe, whyFuse: whyFuse, fuse: fuse, packShot: packShot, shotPose: shotPose };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BAG = api;
 })(this);
 
@@ -1303,6 +1355,7 @@ var FT = {
   skill: { SAP: '방비', B40: '떼공격', B42: '돌봄', B35: '신발도둑', B32: '제자리', B34: '역병', F15: '짓누르기' }, skillSub: { SAP: '피해 20%↓', B40: '늘 켜짐', B42: '다친 귀신 혼 18%', B35: '상대 느리게', B32: '늘 켜짐', B34: '두 번 앓게', F15: '한 번 쉬게' },
   attack: { SAP: '물기', B40: '할퀴기', B42: '등불 치기', B35: '할퀴기', B32: '낚아채기', B34: '할퀴기', F15: '내려치기' }, seal: { attack: '擊', skill: '術', hold: '守' },
   brief: { SAP: '물고, 2차례 받는 피해를 20% 줄인다', B40: '다른 잡귀와 함께면 한 번 더 할퀸다', B42: '가장 다친 귀신의 혼을 18% 채운다', B35: '신발을 훔쳐 상대의 다음 차례를 늦춘다', B32: '받는 피해를 늘 10% 줄인다', B34: '때리고, 두 번 앓는 역병을 남긴다', F15: '상대의 다음 행동을 한 번 막는다' },   // 귀신 창의 재주 부적 한 줄(제안). 자세한 글은 data.js의 skill
+  brief2: { B38: '싸우지 않아요. 겹쳐 인화의 재료예요', B44: '싸우지 않아요. 못 본 귀신을 알려 줘요' },   // 싸우지 않는 귀신의 한 줄(제안)
   plan: { B42: '혼 돌봄', B35: '신발 뺏기', B34: '역병 뿜기', F15: '짓누르기' },   // 상대 머리 위 글에서 재주를 부르는 말
   moment: { B40: '잡귀가 멈칫하는 순간을 찍으세요', B42: '고혼이 뒤돌아보는 순간을 찍으세요', B35: '야광귀가 신발에 발을 넣는 순간을 찍으세요', SAP: '삽살개가 멈춰 고개를 드는 순간', B32: '지박령의 발밑에서 금이 꺼지는 순간을 찍으세요', B34: '역귀가 길게 뿜고 숨을 들이쉬는 순간을 찍으세요', F15: '두억시니가 두 팔을 드는 순간을 찍으세요', B38: '셔터를 누르고 있다가 눈이 떠질 때 손을 떼세요' },
   note: { sick: n => n + ' — 역병에 걸렸다', slow: n => '신발을 빼앗겼다 — ' + n + '의 다음 차례 느려짐' },   // 일에 딸린 알림(duel.js의 notes)
@@ -1929,7 +1982,8 @@ var UI = (function () {
   }
   // 글 한 덩이. x, y = 글 칸의 왼쪽 위(CSS px). o: s 크기 · f 글꼴 · c 색 · w 칸 폭(있으면 줄바꿈) · a 맞춤 · lh 줄 높이(배) · sh 그림자 · ls 글자 사이 · maxW/maxH 넘침 검사용 칸
   function text(sc, root, x, y, str, o) {
-    o = o || {}; str = String(str); var s = o.s || 13, f = o.f || 's', m = met(f, s), d = GW.dpr, P = 4, lines = o.w ? wrap(str, f, s, o.w) : str.split('\n'), lhp = o.lh ? o.lh * s : m.a + m.d;
+    o = o || {}; str = String(str); var pk = sc.keepT ? str + JSON.stringify(o) + GW.dpr : '', old = pk && sc.keepT[pk] && sc.keepT[pk].pop(); if (old) { old.setPosition(GW.px(x + old.at0[0]), GW.px(y + old.at0[1])); if (root) root.add(old); else sc.add.existing(old); return old; }   // 다시 놓기: 그대로인 글은 새로 굽지 않고 옮겨 씀
+    var s = o.s || 13, f = o.f || 's', m = met(f, s), d = GW.dpr, P = 4, lines = o.w ? wrap(str, f, s, o.w) : str.split('\n'), lhp = o.lh ? o.lh * s : m.a + m.d;
     var tw = 0; lines.forEach(function (l) { tw = Math.max(tw, measure(l, f, s, o.ls)); }); var bw = o.w && o.a && o.a !== 'left' ? o.w : tw, h = lines.length * lhp, top = (lhp - (m.a + m.d)) / 2;
     var fw = (Math.ceil((Math.max(bw, tw) + P * 2) * d) + 0.01) / d, fh = (Math.ceil((lines.length * lhp - Math.min(0, top) * 2 + P * 2 + 2) * d) + 0.01) / d;
     var ax = o.w || !o.a || o.a === 'left' ? 0 : o.a === 'center' ? -tw / 2 : -tw;
@@ -1937,7 +1991,7 @@ var UI = (function () {
       metrics: { ascent: m.a, descent: m.d, fontSize: m.a + m.d }, lineSpacing: lhp - (m.a + m.d), padding: { left: P, right: P, top: P, bottom: P }, fixedWidth: fw, fixedHeight: fh });
     if (o.sh) t.setShadow(0, d, '#000', 3 * d, false, true);
     t.setOrigin(0, 0).setPosition(GW.px(x + ax - P), GW.px(y + top - P));
-    t.cw = tw; t.ch = h; t.lines = lines.length; t.maxW = o.maxW || o.w || 0; t.maxH = o.maxH || 0; t.insetX = P;
+    t.cw = tw; t.ch = h; t.lines = lines.length; t.maxW = o.maxW || o.w || 0; t.maxH = o.maxH || 0; t.insetX = P; t.at0 = [ax - P, top - P]; t.pk = pk;
     if (root) root.add(t); else sc.add.existing(t);
     return t;
   }
@@ -2014,9 +2068,12 @@ var UI = (function () {
   }
   // 장면 비우기: 객체와 그 텍스처까지 없앰 (장면의 removeAll은 목록에서 빼기만 함)
   function clear(sc) { sc.children.list.slice().forEach(function (o) { o.destroy(); }); }
+  // 다시 놓기 전에 글을 걷어 두고(stash), 놓은 뒤에 안 쓴 것을 없앰(flush). 글을 굽는 데 시간이 가장 많이 듦
+  function stash(sc) { var P = sc.keepT = {}, L = []; (function walk(l) { l.forEach(function (o) { if (o.type === 'Text' && o.pk) L.push(o); else if (o.list && o.type === 'Container') walk(o.list); }); })(sc.children.list); L.forEach(function (t) { sc.tweens.killTweensOf(t); if (t.parentContainer) t.parentContainer.remove(t); sc.children.remove(t); (P[t.pk] = P[t.pk] || []).push(t); }); }
+  function flush(sc) { var P = sc.keepT || {}; Object.keys(P).forEach(function (k) { P[k].forEach(function (t) { t.destroy(); }); }); sc.keepT = {}; }
   // 갈무리 글꼴 셋이 다 올라온 뒤에 그림
   function fonts() { var K = '가나다 귀문록 0123'; return Promise.all(['400 14px Galmuri11', '700 14px Galmuri11', '400 14px Galmuri14'].map(function (f) { return document.fonts.load(f, K); })); }
-  return { C: C, ST: ST, weight: weight, numSize: numSize, pieces: pieces, OFF: OFF, met: met, measure: measure, wrap: wrap, text: text, rich: rich, pic: pic, box: box, rect: rect, group: group, zone: zone, shield: shield, btn: btn, flash: flash, cam: cam, scroller: scroller, clear: clear, fonts: fonts };
+  return { C: C, ST: ST, weight: weight, numSize: numSize, pieces: pieces, OFF: OFF, met: met, measure: measure, wrap: wrap, text: text, rich: rich, pic: pic, box: box, rect: rect, group: group, zone: zone, shield: shield, btn: btn, flash: flash, cam: cam, scroller: scroller, clear: clear, stash: stash, flush: flush, fonts: fonts };
 })();
 
 // ── looks.js
@@ -2176,6 +2233,8 @@ var WORLD = (function () {
     });
     map().shadows();
   }
+  // 이번 나들이에 그 구역에 아직 남은 귀신 종류 (할 일 띠가 씀)
+  W.left = function (a) { var A = AREAS[a], gone = S && S.out ? S.out.gone : {}, L = !A || !A.base ? [] : A.base.concat(Object.keys(A.north || {}).map(function (k) { return A.north[k]; })).filter(function (s) { return !gone[s.id]; }).map(function (s) { return DATA.SHADOW[s.kind]; }); if (a === 'deep' && WHEN.hutOpen() && !gone.gawi) L.push('B38'); return L; };
   W.openDoors = function () { return (W.AR.doors || []).filter(function (d) { return when(d.when); }); };
   function placeHero(p, d) { trail = null; W.hero = { x: p.x, y: p.y, fx: p.x, fy: p.y, p: 1, dir: p.dir || 'down', step: 0 }; W.dog = { x: d.x, y: d.y, fx: d.x, fy: d.y, p: 1, dir: 'down', step: 0 }; }
 
@@ -2291,7 +2350,7 @@ var WORLD = (function () {
     var prev = W.area; if (prev === 'village' && to !== 'village') { var f0 = S.film; S.film = DATA.FILM; S.out = { gone: {}, fights: 0, lost: 0 }; if (f0 < DATA.FILM) note = '필름 ' + DATA.FILM + '장'; }   // 나갈 때마다 필름 8장까지
     setArea(to);
     if (to === 'village') {   // 마을에 오면 사진이 굳고 혼이 다 참 (쉬기는 공짜)
-      var fixed = BAG.harden(S); S.out = null; if (fixed) note = '사진 ' + fixed + '장이 굳었다';
+      var fixed = BAG.harden(S); S.out = null; if (fixed) note = '새 사진 ' + fixed + '장이 완전히 내 것이 됐어요';
       } else if (!S.out) S.out = { gone: {}, fights: 0, lost: 0 };
     var at = how === 'lose' && W.AR.shrine ? [W.AR.shrine, W.AR.dogShrine] : spotFor(W.AR, prev); placeHero(at[0], at[1]);
     W.fogFade = null; placeShadows(false); graceT = W.mapT + 1.0; map().build(); map().fade(true);
@@ -2347,8 +2406,11 @@ var WORLD = (function () {
       S.out.gone.gawi = 1; var fresh0 = !BAG.known(S, 'B38'), got = BAG.add(S, 'B38'); save(); ui().refresh(); GW.sc('Show').open({ g: 'B38', first: fresh0 }, function () { told([got]); });
     });
   }
-  // 담은 귀신이 어디로 갔는지 한 줄로. 보관함까지 가득이면 하나를 놓아줄 때까지 고르는 화면
-  function told(list) { if (!list.length) return; if (S.pend.length) return full(); ui().toast(list.map(function (got) { return DATA.GHOST[got.e.g].name + ' No.' + got.e.n + (got.where === 'party' ? ' — 함께 가요' : ' — 보관함에 넣었어요'); }).join('\n')); }
+  // 담은 귀신이 어디로 갔는지 한 줄로. 다섯이 다 찼으면 바꿀 자리를 고르는 카드, 보관함까지 가득이면 하나를 놓아줄 때까지 고르는 화면
+  function told(list) {
+    if (!list.length) return; if (S.pend.length) return full(); var name = function (g) { return DATA.GHOST[g.e.g].name; }, ask = list.filter(function (g) { return g.where === 'box' && BAG.canFight(g.e.g); }), line = list.filter(function (g) { return ask.indexOf(g) < 0; }).map(function (g) { return name(g) + (g.where === 'party' ? ' · 함께 가요 ' + (S.party.indexOf(g.e.n) + 1) + '/' + BAG.LIM.party : ' · 보관함에 넣었어요'); });
+    (function next() { var g = ask.shift(); if (!g) { ui().refresh(); save(); if (line.length) ui().toast(line.join('\n')); return; } GW.sc('Book').sent(g.e.n, function (joined) { line.push(name(g) + (joined ? ' · 함께 가요 ' + S.party.length + '/' + BAG.LIM.party : ' · 보관함에 넣었어요')); next(); }); })();
+  }
   function full(done) { GW.sc('Book').choose(function () { ui().refresh(); save(); if (done) done(); }); }
 
   // ── 사람과 말
@@ -2443,7 +2505,7 @@ var WORLD = (function () {
 
   // ── 시작: 새로 시작(오프닝 → 마당 셔터 연습 → 어머니) 또는 이어하기
   W.enter = function (s) {
-    S = s; GW.s = s; W.shadows = []; W.view = false; memo.k = '';
+    S = s; GW.s = s; ui().seen = null; W.shadows = []; W.view = false; memo.k = '';
     var gave = S.flags.spot1 && !S.items.옛사진2; if (gave) { S.items.옛사진2 = 1; S.flags.fog = true; }   // 옛 저장: 첫 자리를 찍고 어머니에게 아직 안 간 것 → 옛 사진 2를 받고 억새가 열림
     if (S.opt) { GW.opt.relax = S.opt.relax; GW.opt.assist = S.opt.assist; GW.opt.hand = S.opt.hand; GW.opt.music = S.opt.music; GW.opt.fx = S.opt.fx; } Snd.level(GW.opt.fx); Music.level(GW.opt.music);
     setArea(S.area); if (S.area !== 'village' && !S.out) S.out = { gone: {}, fights: 0, lost: 0 };
@@ -2681,7 +2743,7 @@ MapScene.WIDE = 10.5; MapScene.TALL = 15;   // 보고 싶은 가로 · 세로 �
 // ── sc_ui.js
 // 귀문록 엔진판 — 지도 위 단추와 글: 필름통 · 놋쇠 렌즈 · 사진첩 · 엄지 동그라미 · 말풍선 · 사진기 든 화면 · 말 상자 · 알림
 class UiScene extends Phaser.Scene {
-  constructor() { super('Ui'); this.narrow = true; this.talkEnd = -9; this.lastWho = ''; }
+  constructor() { super('Ui'); this.narrow = true; this.talkEnd = -9; this.lastWho = ''; this.seen = null; this.bandAt = 0; this.bandBot = 56; }
   create() {
     UI.cam(this, true); this.base = UI.group(this); this.top = UI.group(this); this.darkR = this.add.rectangle(0, 0, 10, 10, 0x000000).setOrigin(0, 0).setAlpha(0); this.box = UI.group(this);
     const K = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };
@@ -2697,7 +2759,7 @@ class UiScene extends Phaser.Scene {
     if (!this.isOpen || !GW.s) return; const S = GW.s, W = GW.vw, H = GW.H, cam = WORLD.cam, left = GW.opt.hand === 'left', sab = GW.sab, b = this.base; b.removeAll(true); if (this.rattle) { this.rattle.remove(); this.rattle = null; } ['bob', 'bob2', 'wob'].forEach(k => { if (this[k]) { this[k].remove(); this[k] = null; } });
     this.darkR.setSize(W, H); this.bub = this.spotG = null; const sp = WORLD.spotNear(); this.spotNo = sp ? sp.no : 0;
     if (cam) this.drawCam(b, cam, W, H);
-    filmPill(this, b, S.film);
+    const pw = filmPill(this, b, S.film); this.bandBot = 56; this.bandG = null; this.bandSay = '';
     this.joyG = UI.group(this, b).setVisible(false); this.joyG.add([this.add.circle(0, 0, 47, 0xece6d6, 0.06).setStrokeStyle(2, 0xece6d6, 0.28), this.add.circle(0, 0, 19, 0xece6d6, 0.3)]); this.ring();
     if (this.talking) return;   // 말 상자가 떠 있는 동안은 단추를 치움
     if (WORLD.view) { UI.zone(this, b, 'skipview', 0, 0, W, H, () => GW.sc('Map').skipLook()); return; }   // 열린 길을 보여 주는 동안: 아무 데나 누르면 넘어감
@@ -2710,8 +2772,8 @@ class UiScene extends Phaser.Scene {
       { const t = DATA.TXT.aim, tw = UI.measure(t, 's', 15) + 34; UI.box(this, b, (W - tw) / 2, H * 0.3 - 52, tw, 36, 'tip'); const q = UI.text(this, b, W / 2, H * 0.3 - 52, t, { s: 15, a: 'center', c: UI.C.ink, maxW: tw }); q.y = GW.px(q.y + (36 - q.ch) / 2); }
     } else {
       UI.zone(this, b, 'cam', lx, ly, lw, lh, () => WORLD.camUp(), { fx: () => UI.flash(this, lens) }); if (sp) { const x0 = lens.x; this.wob = this.tweens.add({ targets: lens, x: { from: x0 - 1.5, to: x0 + 1.5 }, duration: 130, yoyo: true, repeat: -1, repeatDelay: 420 }); this.spotBubble(b, sp); }
-      this.finder(b);
-      UI.zone(this, b, 'book', bx, by, 58, 58, () => { WORLD.stop(); this.joyCancel(); GW.sc('Book').open(null, () => { this.refresh(); WORLD.save(); }); }, { fx: () => UI.flash(this, bk) });
+      this.finder(b); this.band(b, 10 + pw + 8, W);
+      UI.zone(this, b, 'book', bx, by, 58, 58, () => { WORLD.stop(); this.joyCancel(); GW.sc('Book').open('ghost', () => { this.refresh(); WORLD.save(); }); }, { fx: () => UI.flash(this, bk) });
       if (n) { const ms = [350, 280, 200, 140][Math.min(4, n) - 1]; this.rattle = this.time.addEvent({ delay: ms / 2, loop: true, callback: () => { this.rk = !this.rk; bk.setPosition(bx + (this.rk ? 1 : -1), by + (this.rk ? -1 : 0)); } }); }   // 안 굳은 사진이 있으면 덜컹거림
       this.bub = UI.group(this, b).setVisible(false); const im = UI.pic(this, this.bub, '단추_말', -22, -44, 44, 44); this.bob = this.tweens.add({ targets: im, y: -47, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       UI.zone(this, this.bub, 'bubble', -22, -44, 44, 44, () => WORLD.lookAt());
@@ -2730,6 +2792,16 @@ class UiScene extends Phaser.Scene {
   finder(b) {
     const no = DATA.find(GW.s); if (!no) return; const w = 54, x = 10, y = 56, g = UI.group(this, b, x, y); UI.box(this, g, 0, 0, w, w + 15, 'mold'); UI.pic(this, g, '옛사진' + no, 4, 4, w - 8, w - 8); UI.text(this, g, w / 2, w - 3, '찾는 풍경', { s: 10, c: '#4a3a2a', a: 'center', maxW: w }); UI.zone(this, g, 'find', -4, -4, w + 12, w + 24, () => WORLD.lookPic(no));
   }
+  // 지금 할 일 한 줄(필름 오른쪽 종이 띠). 글은 DATA.now 한 곳에서만. 누르면 할 일 장
+  static tired() { const L = BAG.party(GW.s).filter(e => BAG.max(e.g)), m = L.reduce((a, e) => a + BAG.max(e.g), 0); return WORLD.area !== 'village' && m > 0 && L.reduce((a, e) => a + e.hp, 0) < m * 0.4; }
+  static said() { return DATA.now(GW.s, WORLD.area, WORLD.left).t + (UiScene.tired() ? '|' : ''); }
+  band(b, x, W) {
+    const n = DATA.now(GW.s, WORLD.area, WORLD.left), max = Math.min(W - 10 - x, 380), tw = max - 48, L = UI.wrap(n.t, 'b', 14, tw), two = L.length > 1, h = two ? 48 : 40, w = Math.ceil(L.reduce((a, q) => Math.max(a, UI.measure(q, 'b', 14)), 0)) + 48, g = this.bandG = UI.group(this, b, x, 8); UI.box(this, g, 0, 0, w, h, 'small');
+    const z = TEX.size(n.pic), k = Math.min(28 / z[0], 28 / z[1]); UI.pic(this, g, n.pic, 7 + (28 - z[0] * k) / 2, (h - z[1] * k) / 2, z[0] * k); const t = UI.text(this, g, 40, 0, n.t, { s: 14, f: 'b', w: tw, lh: 17 / 14, c: UI.C.ink }); t.y = GW.px(t.y + (h - t.ch) / 2); UI.zone(this, g, 'todo', 0, -4, w, Math.max(48, h + 4), p => { this.joyDown(p); this.bandP = WORLD.joy ? p.id : null; });   // 띠에서 시작해도 끌면 걷기, 그대로 떼면 할 일 장
+    this.bandKey = n.key; this.bandSay = UiScene.said(); this.bandBot = 8 + h; if (UiScene.tired()) { const s = DATA.TXT.band.tired, sw = Math.ceil(UI.measure(s, 's', 12)) + 18, y = this.bandBot + 5; UI.box(this, b, x, y, sw, 24, 'film'); const q = UI.text(this, b, x + 9, y, s, { s: 12, c: '#f3d9a8', maxW: sw }); q.y = GW.px(q.y + (24 - q.ch) / 2); this.bandBot = y + 24; }
+  }
+  // 할 일이 바뀌면 한 번 반짝이고 짧은 소리
+  bandFlash() { const g = this.bandG; if (!g || !g.scene) return; Snd.slot(); const r = UI.box(this, g, -3, -3, g.list[0].bx[1] + 6, g.list[0].bx[2] + 6, { r: 8, border: '#f0c060', bw: 3 }); this.flashed = (this.flashed || 0) + 1; this.tweens.add({ targets: r, alpha: { from: 1, to: 0 }, duration: 420, repeat: 2, onComplete: () => { if (r.scene) r.destroy(); } }); }
   // 자리가 가까우면 주인공 머리 위에 옛 사진이 든 말풍선. 누르면 렌즈와 같음
   spotBubble(b, sp) {
     const g = this.spotG = UI.group(this, b).setVisible(false), w = 46, q = UI.group(this, g); q.add(this.add.graphics().fillStyle(0xefe8d6, 1).fillTriangle(-7, -9, 7, -9, 0, 1)); UI.box(this, q, -w / 2, -w - 7, w, w, 'mold'); UI.pic(this, q, sp.old, -w / 2 + 4, -w - 3, w - 8, w - 8); this.bob2 = this.tweens.add({ targets: q, y: -4, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); UI.zone(this, g, 'spot', -w / 2 - 2, -w - 10, w + 4, w + 12, () => WORLD.camUp());
@@ -2739,16 +2811,18 @@ class UiScene extends Phaser.Scene {
   update() {
     if (WORLD.joy && this.joyP && !this.joyP.isDown) this.joyCancel();   // 전화가 오거나 몸짓에 손가락을 빼앗기면(touchcancel) 원이 남지 않게
     if (!this.isOpen) return; if (!this.talking && !WORLD.view && !WORLD.cam && !GW.busy) { const sp = WORLD.spotNear(); if ((sp ? sp.no : 0) !== this.spotNo) this.refresh(); }   // 자리에 가까워지거나 멀어지면 렌즈와 말풍선을 바꿈
-    if (this.spotG) { const p = GW.sc('Map').toScreen(WORLD.rpos(WORLD.hero)[0] * TEX.T + TEX.T / 2, WORLD.rpos(WORLD.hero)[1] * TEX.T - 22); this.spotG.setPosition(Math.round(p[0] - GW.vx), Math.round(Math.max(62, p[1]))).setVisible(!GW.busy); }
+    if (!GW.busy && this.bandG && this.bandG.scene && GW.now() - this.bandAt > 0.3) { this.bandAt = GW.now(); if (UiScene.said() !== this.bandSay) this.refresh(); if (this.seen !== null && this.seen !== this.bandKey) this.bandFlash(); this.seen = this.bandKey; }
+    if (this.spotG) { const p = GW.sc('Map').toScreen(WORLD.rpos(WORLD.hero)[0] * TEX.T + TEX.T / 2, WORLD.rpos(WORLD.hero)[1] * TEX.T - 22); this.spotG.setPosition(Math.round(p[0] - GW.vx), Math.round(Math.max(this.bandBot + 60, p[1]))).setVisible(!GW.busy); }
     if (!this.bub) return; const n = WORLD.bubbleAt(); this.bub.setVisible(!!n); if (!n) return;
-    const T = TEX.T, p = GW.sc('Map').toScreen(n.x * T + T / 2, n.y * T - 18); this.bub.setPosition(Math.round(p[0] - GW.vx), Math.round(p[1]));
+    const T = TEX.T, p = GW.sc('Map').toScreen(n.x * T + T / 2, n.y * T - 18); this.bub.setPosition(Math.round(p[0] - GW.vx), Math.round(Math.max(this.bandBot + 52, p[1])));
   }
   // ── 엄지 끌기: 화면 어디서든 누른 채 끌면 그 방향 그대로 걸음(셈은 world.js). 단추에서 시작한 누름은 단추로만, 원에서 시작하면 단추 위를 지나도 걷기만
   //  맨 가장자리 EDGE는 폰의 뒤로 가기 몸짓 자리라 비움. 먼저 댄 손가락이 끝날 때까지 둘째 손가락은 원을 안 바꿈. 짧고 거의 안 움직이면 누르기(사람에게 걸어가 말 걸기)
   joyDown(p) { if (WORLD.fightOn || WORLD.cam || GW.busy || !WORLD.hero || (WORLD.joy && this.joyP && this.joyP.isDown)) return; const x = p.x / GW.dpr, y = p.y / GW.dpr, e = UiScene.EDGE; this.joyP = p; WORLD.joyDown(p.id, x - GW.vx, y, x >= e && x <= GW.W - e && y >= e && y <= GW.H - e); this.ring(); }
   joyMove(p) { const j = WORLD.joy; if (!j || p.id !== j.id || !p.isDown) return; WORLD.joyMove(p.x / GW.dpr - GW.vx, p.y / GW.dpr); this.ring(); }
-  joyUp(p) { const j = WORLD.joy; if (!j || p.id !== j.id) return; const t = WORLD.joyUp(); this.ring(); if (t) { const q = GW.sc('Map').toMap(t[0] + GW.vx, t[1]); WORLD.tapTile(q[0], q[1]); } }
-  joyCancel() { WORLD.joyStop(); this.ring(); }
+  openTodo() { WORLD.stop(); this.joyCancel(); GW.sc('Book').open('notes', () => { this.refresh(); WORLD.save(); }); }
+  joyUp(p) { const j = WORLD.joy; if (!j || p.id !== j.id) return; const band = this.bandP === p.id; this.bandP = null; if (band && j.moved < WORLD.JOY.tapD) { WORLD.joyStop(); return this.openTodo(); } const t = WORLD.joyUp(); this.ring(); if (t) { const q = GW.sc('Map').toMap(t[0] + GW.vx, t[1]); WORLD.tapTile(q[0], q[1]); } }
+  joyCancel() { this.bandP = null; WORLD.joyStop(); this.ring(); }
   ring() { const g = this.joyG, j = WORLD.joy; if (!g || !g.scene) return; g.setVisible(!!(j && j.stick)); if (j) { const R = 52, lim = (v, max) => Math.round(GW.clamp(v, R, max - R)); g.setPosition(lim(j.x, GW.vw), lim(j.y, GW.H));   // 원 그림만 화면 안쪽으로. 방향은 손가락을 댄 자리에서 셈
       g.list[1].setPosition(Math.round(j.tx), Math.round(j.ty)); } }
   // ── 대화: 말하는 사람의 상반신이 말 상자 뒤에서 올라온 것처럼 옆에서 미끄러져 들어오고, 이름표는 상자 위 테두리에. 화면 아무 데나 누르면 넘어감(0.25초 안의 두 번 눌림은 막음)
@@ -2769,12 +2843,12 @@ class UiScene extends Phaser.Scene {
   // 떠 있던 알림을 치움: 화면 크기가 바뀔 때 · 이 장면을 닫을 때 (안 치우면 옛 크기의 종이 그림이 지워진 뒤에도 남음)
   hush() { this.tweens.killTweensOf(this.top); this.top.removeAll(true); }
   // 짧은 알림 한 줄 (2초)
-  toast(text) { const g = this.top; this.tweens.killTweensOf(g); g.removeAll(true); const L = text.split('\n'), w = Math.ceil(L.reduce((a, q) => Math.max(a, UI.measure(q, 's', 13)), 0)) + 28, h = 13 + L.length * 17, y = GW.s && DATA.find(GW.s) && (GW.vw - w) / 2 < 72 ? 133 : 64; UI.box(this, g, (GW.vw - w) / 2, y, w, h, 'small');   // 긴 알림은 왼쪽 위 작은 사진 아래로
+  toast(text) { const g = this.top; this.tweens.killTweensOf(g); g.removeAll(true); const L = text.split('\n'), w = Math.ceil(L.reduce((a, q) => Math.max(a, UI.measure(q, 's', 13)), 0)) + 28, h = 13 + L.length * 17, y = GW.s && DATA.find(GW.s) && (GW.vw - w) / 2 < 72 ? 133 : Math.max(64, this.bandBot + 8); UI.box(this, g, (GW.vw - w) / 2, y, w, h, 'small');   // 긴 알림은 왼쪽 위 작은 사진 아래로
     const t = UI.text(this, g, GW.vw / 2, y, text, { s: 13, a: 'center', maxW: w }); t.y = GW.px(t.y + (h - t.ch) / 2); this.toastText = text; g.setAlpha(0); this.tweens.add({ targets: g, alpha: 1, duration: 250, hold: 1950, yoyo: true }); }
 }
 UiScene.EDGE = 12;   // 이 폭만큼 화면 맨 가장자리에서는 걷기가 시작되지 않음(폰의 뒤로 가기 몸짓)
 // 필름통과 남은 장수 (지도 · 싸움이 같이 씀)
-function filmPill(sc, root, film) { const n = film > 0 ? '필름통_있음' : '필름통_빈', z = TEX.size(n), cw = 36 * z[0] / z[1], tw = UI.measure(String(film), 'b', 16); UI.box(sc, root, 10, 8, 3 + cw + 2 + tw + 9, 40, 'film'); UI.pic(sc, root, n, 13, 10, cw, 36); const t = UI.text(sc, root, 13 + cw + 2, 8, film, { s: 16, f: 'b', c: UI.C.cream, sh: 1 }); t.y = GW.px(t.y + (40 - t.ch) / 2); }
+function filmPill(sc, root, film) { const n = film > 0 ? '필름통_있음' : '필름통_빈', z = TEX.size(n), cw = 36 * z[0] / z[1], tw = UI.measure(String(film), 'b', 16); const w = 3 + cw + 2 + tw + 9; UI.box(sc, root, 10, 8, w, 40, 'film'); UI.pic(sc, root, n, 13, 10, cw, 36); const t = UI.text(sc, root, 13 + cw + 2, 8, film, { s: 16, f: 'b', c: UI.C.cream, sh: 1 }); t.y = GW.px(t.y + (40 - t.ch) / 2); return w; }
 // 보기창 네 귀퉁이
 function corners(g, W, H, L, lw) { g.fillStyle(0xecebe6, 0.85); [[14, 14, 1, 1], [W - 14, 14, -1, 1], [14, H - 14, 1, -1], [W - 14, H - 14, -1, -1]].forEach(k => { g.fillRect(k[2] > 0 ? k[0] : k[0] - L, k[3] > 0 ? k[1] : k[1] - lw, L, lw); g.fillRect(k[2] > 0 ? k[0] : k[0] - lw, k[3] > 0 ? k[1] + lw : k[1] - L, lw, L - lw); }); }
 
@@ -3072,18 +3146,19 @@ class FightScene extends StageScene {
 
   // ── 싸움 끝
   endFight() {
+    if (this.st.over === 'capture' && this.st.waves.length === 1) { this.phase = 'end'; this.res = null; this.shown = null; Snd.win(); return this.close(this.result()); }   // 담는 순간을 이미 봤으므로 카드를 건너뜀
     const s = this.st, how = s.over, n = s.foe.name; this.phase = 'end'; this.res = null; this.shown = null; this.view = 'board'; this.tipText = ''; this.build(); if (how === 'capture' || how === 'defeat') Snd.win(); else Snd.lose();
     const sub = { capture: GW.josa(n, '을', '를') + ' 새 사진에 담았다.', defeat: GW.josa(n, '이', '가') + ' 흩어졌다. 사진은 남지 않았다. 엽전 1닢.', lose: '함께 온 귀신이 모두 쓰러졌다. 이번 나들이에 담은 사진을 잃었다. 서낭당으로 돌아간다.', draw: '20차례가 지나 ' + GW.josa(n, '이', '가') + (s.waves.length > 1 ? ' 무덤 안으로 물러났다.' : ' 흩어졌다.') }[how] + (s.waves.length > 1 && how === 'draw' && this.caps.length ? ' 담은 사진 ' + this.caps.length + '장.' : '');
     const tomb = s.waves.length > 1 && (how === 'capture' || how === 'defeat'), say = tomb ? '큰 무덤의 귀신을 모두 물리쳤다.' + (s.downs.length ? ' 엽전 ' + s.downs.length + '닢.' : '') + (this.caps.length ? ' 담은 사진 ' + this.caps.length + '장.' : '') : sub;
     const off = s.offsets, F = StageScene.fmt, mean = off.length ? off.reduce((a, b) => a + Math.abs(b), 0) / off.length : 0, o = GW.opt, rp = this.record;
     const rec = '차례 ' + s.turn + ' · 찍은 횟수 ' + s.shots + ' · 남은 필름 ' + s.film + '\n셔터가 순간에서 벗어난 시간: ' + (off.length ? off.map(F).join(', ') + '초 (평균 ' + mean.toFixed(2) + '초)' : '없음') + (rp && rp.offReal !== null ? '\n연습: ' + F(rp.offReal) + '초' : '') + '\n설정: ' + (o.relax ? '느긋하게 · ' : '') + (o.assist ? '셔터 도움 · ' : '') + (o.hand === 'left' ? '왼손' : '오른손') + ' · (+는 늦음, −는 이름)';
-    this.card = { title: FT.end[how], color: how === 'capture' ? '#7a5a12' : how === 'lose' ? '#9a2a20' : '#3a2414', runs: [{ t: say, s: 15, f: 'l' }], rec: rec, showRec: false, btns: [['tomap', tomb ? '사진기를 든다' : '지도로', 1, () => { this.card = null; this.close(this.result()); }]] }; this.drawCard();
+    this.card = { title: FT.end[how], color: how === 'capture' ? '#7a5a12' : how === 'lose' ? '#9a2a20' : '#3a2414', runs: [{ t: say, s: 15, f: 'l' }], rec: how === 'lose' || how === 'draw' ? rec : null, showRec: false, btns: [['tomap', tomb ? '사진기를 든다' : '지도로', 1, () => { this.card = null; this.close(this.result()); }]] }; this.drawCard();
   }
   result() { const s = this.st; return { how: s.over, film: s.film, cap: s.over === 'capture' ? { g: s.foe.id, shot: this.capShot || null } : null, caps: this.caps, defeated: s.downs, yak: s.yak, taught: this.taught, us: s.us.map(u => ({ n: u.n, id: u.id, hp: u.hp })) }; }
   // 설정이 바뀜: 느긋하게 · 셔터 도움은 다음에 여는 사진기부터, 손은 바로
   optChanged() { if (!this.isOpen || this.phase === 'aim' || !this.st) return super.optChanged(); this.st.relax = GW.opt.relax; this.st.assist = GW.opt.assist; if (this.phase !== 'end') { this.tals = null; this.panel(); } }
 }
-// 혼 막대 (사진 아래 · 함께 칸 · 보관함이 같이 씀): 초록 = 우리 귀신
+// 혼 막대 (사진 아래 · 귀신 칸이 같이 씀): 초록 = 우리 귀신
 function hpBar(sc, root, x, y, w, hp, max) { UI.rect(sc, root, x, y, w, 7, 0x5b3b22); UI.rect(sc, root, x + 1, y + 1, w - 2, 5, 0xe4d6b8); if (hp > 0 && max) { UI.rect(sc, root, x + 1, y + 1, (w - 2) * hp / max, 5, 0x557a4c); UI.rect(sc, root, x + 1, y + 1, (w - 2) * hp / max, 2.5, 0x86a662); } }
 
 // ── sc_camera.js
@@ -3210,120 +3285,199 @@ class LidScene extends Phaser.Scene {
 }
 
 // ── sc_book.js
-// 귀문록 엔진판 — 사진첩 단추 안의 여섯 칸(함께 · 보관함 · 사진첩 · 도감 · 쪽지 · 설정) · 큰 사진과 이야기 끝 카드 · 설정
-// 귀신을 옮기고 놓아주는 규칙은 모두 bag.js. 여기는 보여 주고 부르기만 하고, 바뀔 때마다 저장
+// 귀문록 엔진판 — 사진첩 단추 안의 세 칸(귀신 · 도감 · 쪽지) · 큰 사진과 이야기 끝 카드 · 설정
+// 귀신 칸: 왼쪽 세로 줄은 함께 가는 다섯(위부터 싸움에 나가는 차례), 오른쪽은 보관함 한 쪽 30칸(가로 5 × 세로 6, 모두 다섯 쪽). 누르면 집고 → 놓을 칸을 누름. 바로 끌어다 놓아도 됨. 쪽은 ◀ ▶이나 빈칸 · 머리줄을 옆으로 쓸어 넘김
+// 보관함 안의 자리는 저장하지 않음(순서대로 채움). 귀신을 옮기고 놓아주는 규칙은 모두 bag.js. 여기는 보여 주고 부르기만 하고, 바뀔 때마다 저장
+// 창은 어느 칸이든 같은 크기 · 같은 자리. 칸(그리드)은 색 바탕 없이 점선
 class BookScene extends Phaser.Scene {
-  constructor() { super('Book'); this.sort = 'n'; }
-  open(tab, onClose) { this.tab = tab || this.tab || 'team'; this.onClose = onClose || this.onClose; this.need = null; this.fresh(); GW.busy = true; Snd.paper(); GW.openScene(this); this.relayout(); }
+  constructor() { super('Book'); this.sort = 'new'; this.part = 'ghost'; this.page = 0; this.drag = null; this.press = null; }
+  create() { this.input.on('pointermove', p => this.pMove(p)); this.input.on('pointerup', p => this.pUp(p)); this.input.on('pointerupoutside', p => this.pUp(p)); }
+  open(tab, onClose) { this.tab = tab || 'ghost'; this.onClose = onClose || this.onClose; this.need = this.pick = null; this.page = 0; this.start(); }
   // 보관함이 가득 찼을 때: 하나를 놓아줄 때까지 닫히지 않음
-  choose(done) { this.need = done; this.fresh(); GW.busy = true; Snd.paper(); GW.openScene(this); this.relayout(); }
-  fresh() { this.sel = null; this.ask = null; this.note = ''; this.fuse = null; }
-  shut(next) { this.wipe(); GW.closeScene(this); GW.busy = false; if (next) next(); else if (this.onClose) this.onClose(); }
-  wipe() { if (this.sc) { this.sc.destroy(); this.sc = null; } this.rows = this.todo = null; UI.clear(this); }
-  did(ok, why) { this.note = ok ? '' : why || '지금은 할 수 없어요'; if (ok) { Snd.slot(); WORLD.save(); } this.relayout(true); }
+  choose(done) { this.need = done; this.pick = null; this.page = 0; this.start(); }
+  // 다섯이 꽉 찼는데 새로 담았을 때: 어디로 갔는지 알리고, 바꾸고 싶으면 바꿀 자리를 고름. done(함께 가면 true)
+  sent(n, done) { this.need = null; this.pick = { n: n, done: done, swap: false }; this.start(); }
+  start() { this.fresh(); this.part = 'ghost'; this.at = GW.now(); GW.busy = true; Snd.paper(); GW.openScene(this); this.relayout(); }
+  fresh() { this.sel = null; this.ask = null; this.fuse = null; this.tidy = null; this.msg = null; this.item = null; this.endDrag(); this.press = null; }
+  shut(next) { this.wipe(); this.fresh(); GW.closeScene(this); GW.busy = false; if (next) next(); else if (this.onClose) this.onClose(); }
+  wipe() { if (this.sc) { this.sc.destroy(); this.sc = null; } this.slots = []; this.cells = []; this.arrows = []; this.glows = []; this.msgG = null; UI.clear(this); }
+  // 한 일의 끝: 되면 저장하고, 안 되면 까닭 한 줄
+  did(ok, why) { if (ok) { this.sel = null; this.msg = null; Snd.slot(); WORLD.save(); } else this.msg = { t: why || '지금은 할 수 없어요', at: GW.now() }; this.relayout(true); }
+  say(t, undo, good) { this.msg = { t: t, undo: undo, good: good, at: GW.now() }; this.relayout(true); }
 
-  relayout(keep) {
-    const pos = keep && this.sc ? this.sc.pos : 0; this.wipe(); UI.cam(this); const W = GW.W, H = GW.H, r = UI.group(this), wide = (this.need || this.tab === 'box') && !this.ask && W >= 700, w = Math.min(wide ? 620 : 420, W - 20), x = (W - w) / 2, iw = w - 28, maxH = H * 0.94; UI.shield(this, r, 0x040508, 0.5);
-    const headH = this.need ? 118 : 44, bodyX = x + 14, bw = iw - 4; this.sc = UI.scroller(this, bodyX, 0, bw + 4, 100); const total = this.fill(this.sc, bw), bodyH = Math.min(total, maxH - 28 - headH - 8), h = bodyH + 28 + headH + 8, y = (H - h) / 2; UI.box(this, r, x, y, w, h, 'paper');   // 내용을 먼저 놓아 키를 재고, 종이 크기와 보이는 칸을 정함
-    if (this.need) this.needHead(r, bodyX, y + 14, iw); else {
-      const T = [['team', '함께'], ['box', '보관함'], ['album', '사진첩'], ['codex', '도감'], ['notes', '쪽지'], ['set', '설정']], lw = q => UI.measure(q, 's', 13), pad = (iw - 6 * 4 - T.reduce((a, t) => a + lw(t[1]), 0) - lw('닫기')) / 14; let tx = bodyX;   // 칸 폭 = 글 폭 + 같은 여백
-      T.forEach(t => { const tw = lw(t[1]) + pad * 2; this.tabBtn(r, 'tab-' + t[0], tx, y + 14, tw, t[1], t[0] === this.tab, () => { this.tab = t[0]; this.fresh(); Snd.paper(); this.relayout(); }); tx += tw + 4; }); this.tabBtn(r, 'close', tx, y + 14, lw('닫기') + pad * 2, '닫기', false, () => this.shut());
+  // ── 창: 크기와 자리는 화면 크기만 보고 정함
+  frame() { const W = GW.W, H = GW.H, w = W >= 700 ? Math.min(740, W - 20) : Math.min(420, W - 20), h = Math.min(H * 0.94, H - GW.sab * 2 - 12, 790); return [(W - w) / 2, (H - h) / 2, w, h]; }
+  relayout(keep) { UI.stash(this); this.lay(keep); UI.flush(this); }
+  lay(keep) {
+    if (this.pick) return this.pickCard(); const pos = keep && this.sc ? this.sc.pos : 0; this.wipe(); UI.cam(this); const F = this.frame(), x = F[0], y = F[1], w = F[2], h = F[3], r = UI.group(this), iw = w - 28, X = x + 14, free = !this.need;
+    UI.shield(this, r, 0x040508, 0.5, () => { if (free && GW.now() - this.at > 0.25) this.shut(); }); UI.zone(this, r, '#paper', x, y, w, h, () => {}); UI.box(this, r, x, y, w, h, 'paper'); this.cardRect = F; let top = y + 12;
+    if (this.need) { this.needHead(r, X, top, iw); top += 118; } else { this.head(r, X, top, iw); top += 52; }
+    const bot = y + h - 10; if (this.need) { this.pager(r, X, top, iw, bot - top); if (this.drag) this.mkDrag(); return this.pulse(); } if (this.tab === 'ghost' && !this.fuse) { this.ghosts(r, X, top, iw, bot); if (this.drag) this.mkDrag(); return this.pulse(); }
+    let foot = 0; if (this.tab === 'dex') { const cw = (iw - 8) / 2; [['ghost', '귀신'], ['item', '물건']].forEach((q, i) => this.tabBtn(r, 'part-' + q[0], X + i * (cw + 8), top, cw, q[1], this.part === q[0], () => { this.part = q[0]; this.item = null; Snd.paper(); this.relayout(); })); top += 52; } if (this.msg) { this.msgLine(r, X, bot - 28, iw, 28); foot = 34; }
+    const S = this.sc = UI.scroller(this, X, 0, iw + 2, 100); S.place(top, bot - foot - top); S.done(this.fill(S, iw - 2)); S.to(pos);
+  }
+  pulse() { if (this.glows.length) this.tweens.add({ targets: this.glows, alpha: { from: 0.25, to: 1 }, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); }
+  // 위 줄: 칸 셋 + 톱니 + X
+  head(r, x, y, iw) {
+    const T = [['ghost', '귀신'], ['dex', '도감'], ['notes', '쪽지']], w = (iw - 44 * 2 - 8 * 4) / 3; T.forEach((t, i) => this.tabBtn(r, 'tab-' + t[0], x + i * (w + 6), y, w, t[1], t[0] === this.tab, () => { this.tab = t[0]; this.fresh(); Snd.paper(); this.relayout(); }));
+    const gx = x + iw - 96, g = UI.group(this, r, gx, y); g.add(BookScene.gear(this, 22, 22)); UI.zone(this, g, 'gear', 0, 0, 44, 44, () => { const t = this.tab; this.shut(() => GW.sc('Settings').open(() => this.open(t))); }); const c = UI.group(this, r, x + iw - 44, y); UI.pic(this, c, '단추_닫기', 0, 0, 44, 44); UI.zone(this, c, 'close', 0, 0, 44, 44, () => { if (GW.now() - this.at > 0.15) this.shut(); });
+  }
+  static gear(sc, cx, cy) { const g = sc.add.graphics(); g.fillStyle(0x3a2414, 1).fillCircle(cx, cy + 1, 21); g.fillStyle(0x6b4a2b, 1).fillCircle(cx, cy, 20); g.fillStyle(0xf1e6ca, 1); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), q = (u, v) => ({ x: cx + c * u - s * v, y: cy + s * u + c * v }); g.fillPoints([q(6, -3.4), q(13.5, -2.6), q(13.5, 2.6), q(6, 3.4)], true); } g.fillCircle(cx, cy, 9.5); g.fillStyle(0x6b4a2b, 1).fillCircle(cx, cy, 4.2); return g; }
+  tabBtn(r, name, x, y, w, label, on, fn) { const g = UI.group(this, r, x, y); UI.box(this, g, 0, 0, w, 44, on ? 'tabOn' : 'tab'); const t = UI.text(this, g, 0, 0, label, { s: 16, f: on ? 'b' : 's', c: on ? UI.C.ink : UI.C.dim, a: 'center', w: w, maxW: w }); t.y = GW.px(t.y + (44 - t.ch) / 2); UI.zone(this, g, name, 0, 0, w, 44, fn); }
+  // 작은 단추: 보이는 키 34, 누르는 자리 44
+  mini(r, name, x, y, w, label, fn, main) { const g = UI.group(this, r, x, y); UI.box(this, g, 0, 5, w, 34, main ? 'main' : 'small'); const t = UI.text(this, g, w / 2, 0, label, { s: 13, f: 'b', a: 'center', maxW: w - 8 }); t.y = GW.px(t.y + (44 - t.ch) / 2); UI.zone(this, g, name, 0, 0, w, 44, fn); return g; }
+  static miniW(label) { return Math.max(48, Math.ceil(UI.measure(label, 'b', 13)) + 22); }
+
+  // ── 귀신 한 칸(이름이 있는 큰 칸: 겹쳐 인화 · 담은 다음 카드가 씀): 점선 테 · 사진 · 이름 · 혼. 새 사진은 오른쪽 위 모서리만 접힘
+  static cellH(w) { return w + 27; }
+  fold(c, x, y, k) { c.add(this.add.graphics().fillStyle(0x8c4a1c, 1).fillTriangle(x - k, y, x, y, x, y + k).fillStyle(0xf6d98a, 1).fillTriangle(x - k, y, x - k, y + k, x, y + k)); }
+  tag(c, t, x, y, w) { UI.rect(this, c, x, y, w, 15, 0x8c4a1c); UI.text(this, c, x + w / 2, y + 0.5, t, { s: 10.5, f: 'b', a: 'center', c: '#f6ecd4', maxW: w }); }
+  cell(root, e, x, y, w, o) {
+    o = o || {}; const c = UI.group(this, root, x, y), p = w - 10, h = BookScene.cellH(w), m = BAG.max(e.g); UI.box(this, c, 0, 0, w, h, 'slot'); UI.pic(this, c, TEX.photo(e), 5, 5, p, p); UI.text(this, c, w / 2, p + 7, DATA.GHOST[e.g].name, { s: 11.5, f: 'b', a: 'center', c: '#2a2420', maxW: w }); if (m) hpBar(this, c, 6, p + 23, w - 12, e.hp, m); if (e.w) this.fold(c, w - 5, 5, 17);
+    if (o.no) this.tag(c, String(o.no), 5, 5, 16); if (o.tag) this.tag(c, o.tag, 5, 5 + p - 15, Math.min(p, Math.ceil(UI.measure(o.tag, 'b', 10.5)) + 8)); if (o.on) UI.box(this, c, -1, -1, w + 2, h + 2, { r: 7, border: '#8c4a1c', bw: 3 }); return c;
+  }
+  glow(root, x, y, w, h) { const b = UI.box(this, root, x, y, w, h, { r: 8, border: '#c98a1e', bw: 2.5 }); this.glows.push(b); return b; }
+  // ── 귀신 칸 전체: 물건 셋 · 새 사진 한 줄 · 고른 귀신 정보 · 왼쪽 다섯 · 오른쪽 보관함 30칸 · 아래 한 줄과 단추
+  held() { return this.sel ? BAG.get(GW.s, this.sel) : null; }
+  ghosts(r, x, y0, iw, bot) {
+    const s = GW.s, C = UI.C, wide = iw >= 600; let y = y0, X = x + 2; [['아이콘_필름', s.film + '/' + DATA.FILM], ['아이콘_약과', String(s.yak)], ['아이콘_엽전', String(s.money.coin)]].forEach(q => { const z = TEX.size(q[0]), k = 20 / Math.max(z[0], z[1]); UI.pic(this, r, q[0], X + (20 - z[0] * k) / 2, y + (20 - z[1] * k) / 2, z[0] * k); const t = UI.text(this, r, X + 25, y, q[1], { s: 14, f: 'b', c: C.text }); t.y = GW.px(t.y + (20 - t.ch) / 2); X += 25 + t.cw + 18; }); y += 24;
+    const nc = BAG.newCount(s); if (nc) { const g = UI.group(this, r); this.fold(g, x + 15, y + 2, 13); UI.text(this, r, x + 21, y, '새 사진 ' + nc + '장 · 마을에 돌아가면 완전히 내 것이 돼요', { s: 12.5, c: C.acc, maxW: iw - 21 }); y += 20; }
+    const foot = 44 + 4 + 24, end = bot - foot; let gx = x, gw = iw; if (wide) { gw = iw - 190 - 12; this.info(r, x + gw + 12, y + 2, 190, end - y - 8, true); } else { this.info(r, x, y, iw, 47); y += 51; }
+    // 칸 크기: 폭과 키에 맞춰 가장 크게. 44 아래로는 안 내려감
+    const gap = 4, L0 = wide ? 120 : 88, mid = wide ? 14 : 8, cw = Math.min(Math.floor((gw - L0 - mid - gap * 4) / 5), 84), room = end - 6 - y - 44, ch = Math.floor(Math.min((room - gap * 5) / 6, cw * 1.42)), L = gw - mid - cw * 5 - gap * 4, all = 44 + ch * 6 + gap * 5, oy = Math.max(0, Math.floor((end - 6 - y - all) / 3)); this.unitC = [cw, ch]; this.five(r, gx, y + oy, L, all); this.boxPage(r, gx + L + mid, y + oy, cw, ch, gap); this.foot(r, x, bot, iw);
+  }
+  // 고른 귀신 정보(고르지 않았으면 맨 앞 귀신). tall이면 세운 칸
+  info(r, x, y, w, h, tall) {
+    const e = this.held() || BAG.party(GW.s)[0]; if (!e) return; const G = DATA.GHOST[e.g], q = DATA.el(e.g), fight = BAG.canFight(e.g), C = UI.C, line = DATA.grade(e.g) + '급' + (q ? ' · ' + q : ''), hp = fight ? '혼 ' + e.hp + '/' + BAG.max(e.g) : '', say = fight ? FT.brief[e.g] : FT.brief2[e.g]; UI.box(this, r, x, y, w, h, 'row'); this.infoN = e.n;
+    if (tall) { const p = w - 40; UI.pic(this, r, TEX.photo(e), x + 20, y + 20, p, p); let yy = y + 20 + p + 12; UI.text(this, r, x + w / 2, yy, G.name, { s: 20, f: 'b', a: 'center', maxW: w }); yy += 30; UI.text(this, r, x + w / 2, yy, line, { s: 14, a: 'center', c: C.acc, maxW: w }); yy += 24; if (hp) { UI.text(this, r, x + w / 2, yy, hp, { s: 14, a: 'center', c: C.text, maxW: w }); yy += 22; hpBar(this, r, x + 20, yy, w - 40, e.hp, BAG.max(e.g)); yy += 20; } UI.text(this, r, x + 14, yy, say, { s: 14, w: w - 28, lh: 1.5, a: 'center', c: C.text }); return; }
+    const nm = UI.text(this, r, x + 10, y + 5, G.name, { s: 16, f: 'b' }), m = UI.met('b', 16), m2 = UI.met('s', 13); UI.text(this, r, x + 10 + nm.cw + 9, y + 5 + m.a - m2.a, line + (hp ? ' · ' + hp : ''), { s: 13, c: C.acc, maxW: w - nm.cw - 26 }); UI.text(this, r, x + 10, y + 24, say, { s: 12.5, c: C.text, maxW: w - 16 });
+  }
+  // 왼쪽: 함께 가는 다섯. 위부터 싸움에 나가는 차례
+  five(r, x, y, w, h) {
+    const s = GW.s, P = BAG.party(s), n = BAG.LIM.party, gap = 5, sh = Math.floor((h - gap * (n - 1)) / n), e0 = this.held(), at = e0 ? s.party.indexOf(this.sel) : -1; for (let i = 0; i < n; i++) {
+      const e = P[i], yy = y + i * (sh + gap), p = Math.min(sh - 10, w - 40), c = UI.group(this, r, x, yy); this.slots[i] = [x, yy, w, sh]; UI.box(this, c, 0, 0, w, sh, 'slot'); const tx = p + 5 + (w - p - 5) / 2; UI.text(this, c, tx, e ? sh / 2 - 21 : sh / 2 - 11, String(i + 1), { s: 17, f: 'b', a: 'center', c: e ? UI.C.acc : '#b79c70' }); if (e) { this.face(c, e, 5, (sh - p) / 2, p, this.tidy); hpBar(this, c, p + 11, sh / 2 + 6, w - p - 17, e.hp, BAG.max(e.g)); if (!i) this.tag(c, '먼저 나감', 5, (sh + p) / 2 - 15, Math.min(p, 56)); if (e.n === this.sel) UI.box(this, c, -1, -1, w + 2, sh + 2, { r: 7, border: '#8c4a1c', bw: 3 }); }
+      if (e0 && !this.tidy && (at >= 0 ? e && i !== at : BAG.canFight(e0.g) && (e || i === P.length))) this.glow(r, x - 1, yy - 1, w + 2, sh + 2); UI.zone(this, r, 'p-' + i, x, yy, w, sh, p => this.pDown({ k: 'p', i: i }, p));
     }
-    this.sc.place(y + 14 + headH + 8, bodyH); this.sc.done(total); this.sc.to(pos); this.cardRect = [x, y, w, h];
   }
-  // 귀신 팝업(sc_card.js). n이 있으면 그 개체: 함께 가면 약과 · 차례 · 두기 · 놓아주기, 보관함이면 함께 가기 · 놓아주기. 사진첩 · 도감에서는 보기만
-  popup(g, n, ask) {
-    const s = GW.s, e = n ? BAG.get(s, n) : null, K = GW.sc('Card'), act = this.need || this.tab === 'team' || this.tab === 'box', done = (ok, why) => K.shut(() => { if (this.need && ok && !s.pend.length) { const d = this.need; this.need = null; WORLD.save(); this.shut(d); return; } this.did(ok, why); }); let btns = [];
-    const bye = { text: '정말 놓아줄까요? ' + (e ? DATA.GHOST[g].name + ' No.' + e.n : '') + ' 사진은 돌아오지 않아요.', btns: [['bye-yes', '놓아주기', 1, () => { const w = BAG.why(s, e.n); done(!w && BAG.release(s, e.n), w); }], ['bye-no', '그만', 0, () => ask ? K.shut() : K.set({ ask: null })]] }, free = ['free', '놓아주기', 0, () => { const w = BAG.why(s, e.n); if (w) return done(false, w); K.set({ ask: bye }); }, g === BAG.HOME];
-    if (e && act && !this.need) {
-      if (s.party.indexOf(n) >= 0) btns = [['yak', '약과', 0, () => done(BAG.feed(s, n)), s.yak <= 0 || e.hp >= BAG.max(g), '남은 것 ' + s.yak], ['order', '차례 바꾸기', 0, () => K.shut(() => { this.tab = 'team'; this.sel = n; this.note = ''; this.relayout(true); }), s.party.length < 2], ['bench', '보관함에 두기', 0, () => done(BAG.bench(s, n), BAG.boxCount(s) >= BAG.LIM.box ? '보관함이 가득 찼어요' : '혼이 남은 귀신이 하나는 있어야 해요')], free];
-      else btns = [['join', '함께 가기', 1, () => { if (s.party.length >= BAG.LIM.party) return K.shut(() => { this.tab = 'box'; this.sel = n; this.ask = 'who'; this.note = ''; this.relayout(); }); const ok = BAG.join(s, n); if (ok) this.tab = 'team'; done(ok); }, !BAG.canFight(g), BAG.canFight(g) ? '' : '싸우지 않는 귀신'], free];
+  // 사진 한 장. 집은 것은 살짝 떠오름, 끌고 가는 동안은 흐림
+  face(c, e, x, y, p, dim) { const on = e.n === this.sel, im = UI.pic(this, c, TEX.photo(e), x, y, p, p); if (dim || (this.drag && on)) im.setAlpha(0.35); else if (on) { UI.rect(this, c, x + 2, y + p - 3, p - 4, 5, 0x3a2414, 0.35); c.bringToTop(im); this.tweens.add({ targets: im, y: im.y - 4, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); } if (e.w) this.fold(c, x + p, y, Math.min(14, p * 0.3)); return im; }
+  list() { return BAG.sorted(GW.s, this.sort); }
+  pages() { return Math.max(1, Math.ceil(BAG.LIM.box / BookScene.PAGE)); }
+  // 오른쪽: ◀ 보관함 1 ▶ 과 30칸
+  boxPage(r, x, y, cw, ch, gap) {
+    const s = GW.s, C = UI.C, w = cw * 5 + gap * 4, L = this.list(), N = BookScene.PAGE, from = this.page * N, e0 = this.held(), mine = e0 && s.party.indexOf(e0.n) >= 0; this.boxR = [x, y, w, 44 + ch * 6 + gap * 5]; UI.zone(this, r, 'box-in', x, y, w, this.boxR[3], p => this.pDown({ k: 'b', i: -1 }, p));
+    [['pg-l', -1, x], ['pg-r', 1, x + w - 44]].forEach(q => { const g = UI.group(this, r, q[2], y); UI.box(this, g, 3, 5, 38, 34, 'small'); g.add(this.add.graphics().fillStyle(0x5b3b22, 1).fillTriangle(22 + q[1] * 7, 22, 22 - q[1] * 5, 14, 22 - q[1] * 5, 30)); UI.zone(this, g, q[0], 0, 0, 44, 44, () => { if (!this.press && !this.drag) this.flip(q[1]); }); this.arrows.push([q[2], y, 44, 44, q[1]]); });
+    const t = UI.text(this, r, x + w / 2, y + 5, '보관함 ' + (this.page + 1), { s: 16, f: 'b', a: 'center', maxW: w - 92 }); void t; UI.text(this, r, x + w / 2, y + 26, BAG.boxCount(s) + '/' + BAG.LIM.box, { s: 12, a: 'center', c: C.dim, maxW: w - 92 });
+    for (let k = 0; k < N; k++) {
+      const e = L[from + k], cx = x + k % 5 * (cw + gap), cy = y + 44 + Math.floor(k / 5) * (ch + gap), c = UI.group(this, r, cx, cy); this.cells[k] = [cx, cy, cw, ch]; UI.box(this, c, 0, 0, cw, ch, 'slot'); if (e) { const m = BAG.max(e.g), hurt = m && e.hp < m, p = Math.min(cw - 8, ch - 8 - (ch > cw + 6 ? 10 : 0)), py = ch > cw + 6 ? (ch - p - (hurt ? 9 : 0)) / 2 : 4; this.face(c, e, (cw - p) / 2, py, p, this.tidy && !!BAG.whyTidy(s, e.n)); if (hurt) hpBar(this, c, 4, Math.min(py + p + 2, ch - 11), cw - 8, e.hp, m); if (e.n === this.sel) UI.box(this, c, -1, -1, cw + 2, ch + 2, { r: 7, border: '#8c4a1c', bw: 3 }); if (this.tidy && this.tidy[e.n]) this.check(c, cw - 12, 12); }
+      UI.zone(this, r, e ? 'e-' + e.n : 'v-' + k, cx, cy, cw, ch, p => this.pDown({ k: 'b', i: from + k }, p));
     }
-    K.open({ g: g, n: n, btns: btns, ask: ask === 'bye' ? bye : null });
+    if (mine && !this.tidy) this.glow(r, x - 4, y + 40, w + 8, ch * 6 + gap * 5 + 8);
   }
-  tabBtn(r, name, x, y, w, label, on, fn) { const g = UI.group(this, r, x, y); UI.box(this, g, 0, 0, w, 44, on ? 'tabOn' : 'tab'); const t = UI.text(this, g, 0, 0, label, { s: 13, c: on ? UI.C.ink : UI.C.dim, a: 'center', w: w, maxW: w }); t.y = GW.px(t.y + (44 - t.ch) / 2); UI.zone(this, g, name, 0, 0, w, 44, fn); }
-
-  // ── 부품
-  // 폴라로이드 한 장: 사진 · 이름 · No. · 혼
-  pola(root, e, x, y, w, o) {
-    o = o || {}; const c = UI.group(this, root, x, y), p = w - 8, G = DATA.GHOST[e.g], m = BAG.max(e.g); UI.box(this, c, 0, 0, w, p + 41, { r: 2, fill: '#f2ecde' }); UI.pic(this, c, TEX.photo(e), 4, 4, p, p); UI.text(this, c, w / 2, p + 5, G.name, { s: 11, f: 'b', a: 'center', c: '#2a2420', maxW: w }); UI.text(this, c, w / 2, p + 18, 'No.' + e.n, { s: 10, a: 'center', c: '#6a5638', maxW: w });
-    if (m) hpBar(this, c, 5, p + 31, w - 10, e.hp, m); if (e.w) { UI.rect(this, c, 4, 4 + p - 13, p, 13, 0xf6ecd4, 0.92); UI.text(this, c, w / 2, 4 + p - 13, '안 굳음', { s: 9.5, a: 'center', c: UI.C.acc, maxW: p }); } if (o.tag) { UI.rect(this, c, 4, 4, 30, 14, 0x8c4a1c); UI.text(this, c, 19, 4, o.tag, { s: 9.5, a: 'center', c: '#f6ecd4', maxW: 30 }); }
-    if (o.on) UI.box(this, c, 0, 0, w, p + 41, { r: 3, border: '#8c4a1c', bw: 3 }); return c;
+  check(c, x, y) { const g = this.add.graphics(); g.fillStyle(0x9a2a20, 1).fillCircle(x, y, 10).lineStyle(3, 0xf6ecd4, 1).beginPath(); g.moveTo(x - 5, y); g.lineTo(x - 1, y + 4); g.lineTo(x + 5, y - 4); g.strokePath(); c.add(g); }
+  // 보관함만 크게(가득 차서 하나를 놓아줄 때)
+  pager(r, x, y, w, h) { const gap = 4, cw = Math.min(Math.floor((w - gap * 4) / 5), 92), ch = Math.floor(Math.min((h - 44 - gap * 5) / 6, cw * 1.2)); this.boxPage(r, x + (w - cw * 5 - gap * 4) / 2, y, cw, ch, gap); }
+  flip(d) { const n = this.pages(); this.page = (this.page + d + n) % n; Snd.paper(); this.relayout(true); }
+  // 아래: 한 줄(까닭 · 알림 · 안내)과 단추
+  foot(r, x, bot, iw) {
+    const s = GW.s, e = this.held(), y = bot - 44, L = []; const h1 = y - 28; if (this.tidy) {
+      const T = Object.keys(this.tidy).map(Number), n = T.length; if (!this.msg) this.lineAt(r, x, h1, iw, this.ask ? n + '장을 놓아줄까요? 돌아오지 않아요' : n ? n + '장을 골랐어요' : '놓아줄 사진을 모두 누르세요', this.ask ? '#9a2a20' : UI.C.text);
+      if (this.ask) L.push(['tidy-yes', '놓아주기', 1, () => { const c = BAG.releaseMany(GW.s, T); this.fresh(); if (c) { WORLD.save(); Snd.slot(); } this.say(c ? c + '장을 놓아주었어요' : '놓아줄 수 없어요', null, !!c); }], ['tidy-no', '그만', 0, () => { this.ask = null; this.relayout(true); }]); else L.push(['tidy-go', '놓아주기', 1, () => { this.ask = 'tidy'; this.msg = null; this.relayout(true); }, !n], ['tidy-x', '그만', 0, () => { this.fresh(); this.relayout(true); }]);
+    } else if (e) { if (s.party.indexOf(e.n) >= 0 && e.hp < BAG.max(e.g) && s.yak > 0) L.push(['yak', '약과 먹이기', 1, () => { if (BAG.feed(GW.s, this.sel)) { Snd.slot(); WORLD.save(); this.msg = null; } this.relayout(true); }]); L.push(['more', '자세히', 0, () => this.popup(e.g, e.n)], ['down', '내려놓기', 0, () => this.select(null)]); }
+    else { if (this.msg && this.msg.undo) L.push(['undo', '되돌리기', 1, () => { const f = this.msg && this.msg.undo; this.msg = null; if (f) f(); }]); else L.push(['auto', '알아서 짜기', 0, () => this.auto()]); if (BAG.fusePick(s)) L.push(['fuse', '겹쳐 인화', 1, () => { const F = BAG.fusePick(GW.s); this.fresh(); this.fuse = F; Snd.paper(); this.relayout(); }]); if (BAG.boxCount(s)) { const O = BookScene.SORT, k = O.findIndex(q => q[0] === this.sort); L.push(['sort', O[k][1], 0, () => { this.sort = O[(k + 1) % O.length][0]; this.page = 0; Snd.paper(); this.relayout(); }], ['tidy', '정리', 0, () => { this.fresh(); this.tidy = {}; Snd.paper(); this.relayout(true); }]); } }
+    if (this.msg) this.msgLine(r, x, h1, iw, 24); else if (!this.tidy) this.lineAt(r, x, h1, iw, e ? '놓을 칸을 누르세요' : '누르면 집어요 · 놓을 칸을 누르거나 끌어다 놓으세요', UI.C.dim); const fs = 14, wants = L.map(b => UI.measure(b[1], 'b', fs) + 14), sum = wants.reduce((a, q) => a + q, 0), pad = (iw - (L.length - 1) * 6 - sum) / L.length; let bx = x; L.forEach((b, i) => { const w = wants[i] + pad; UI.btn(this, r, b[0], bx, y, w, 44, b[2] ? 'main' : 'act', b[1], b[3], { s: fs, off: b[4] }); bx += w + 6; });
   }
-  static polaH(w) { return w - 8 + 41; }
+  lineAt(r, x, y, w, t, c) { const q = UI.text(this, r, x + w / 2, y, t, { s: 13, f: 'b', a: 'center', c: c, maxW: w }); q.y = GW.px(q.y + (24 - q.ch) / 2); return q; }
+  msgLine(r, x, y, iw, h) { const g = this.msgG = UI.group(this, r, x, y), m = this.msg, t = UI.text(this, g, iw / 2, 0, m.t, { s: 13.5, f: 'b', a: 'center', c: m.good ? '#3f6a34' : '#9a2a20', maxW: iw }); t.y = GW.px(t.y + (h - t.ch) / 2); }
 
-  // 탭 내용을 넘기는 칸 S에 놓음. 돌려줌: 내용의 키
+  // ── 집어서 놓기. 누르는 순간 집고(들고 있는 것이 없을 때), 8칸 넘게 움직이면 끌기, 떼면 놓기. 빈칸 · 머리줄에서 시작해 옆으로 쓸면 쪽 넘기기
+  select(n) { this.sel = n; this.msg = null; Snd.paper(); this.relayout(true); }
+  who(ref) { return ref.i < 0 ? null : (ref.k === 'p' ? BAG.party(GW.s) : this.list())[ref.i] || null; }
+  pDown(ref, p) {
+    if (this.press || this.drag) return; const e = this.who(ref); this.press = { id: p.id, x: p.x, y: p.y, ref: ref, n: e ? e.n : 0, at: GW.now() }; if (e && !this.sel && !this.tidy && !this.need) { this.press.picked = true; this.select(e.n); }
+  }
+  pMove(p) {
+    const h = this.press, d = this.drag; if (d) { if (p.id === d.id) this.dragTo(p); return; } if (!h || p.id !== h.id || Math.hypot(p.x - h.x, p.y - h.y) <= 8 * GW.dpr) return; h.moved = true; if (!h.n || this.tidy || this.need) return;
+    this.press = null; this.drag = { id: p.id, n: h.n, x: p.x / GW.dpr, y: p.y / GW.dpr, over: 0, overAt: 0 }; this.sel = h.n; this.msg = null; this.relayout(true); this.dragTo(p);
+  }
+  mkDrag() { const d = this.drag, e = BAG.get(GW.s, d.n), w = 60, g = d.g = UI.group(this, null).setDepth(100); UI.rect(this, g, -w / 2 + 4, -w / 2 + 6, w, w, 0x000000, 0.3); UI.pic(this, g, TEX.photo(e), -w / 2, -w / 2, w, w); UI.box(this, g, -w / 2 - 2, -w / 2 - 2, w + 4, w + 4, { r: 5, border: '#c98a1e', bw: 3 }); g.setPosition(d.x, d.y - 22); }
+  dragTo(p) { const d = this.drag, on = q => BookScene.hit(q, d.x, d.y); d.x = p.x / GW.dpr; d.y = p.y / GW.dpr; if (d.g && d.g.scene) d.g.setPosition(d.x, d.y - 22); const a = this.arrows.filter(on)[0], v = a ? a[4] : 0; if (v !== d.over) { d.over = v; d.overAt = GW.now(); } }
+  static hit(q, x, y) { return x >= q[0] && x <= q[0] + q[2] && y >= q[1] && y <= q[1] + q[3]; }
+  endDrag() { const d = this.drag; this.drag = null; if (d && d.g && d.g.scene) d.g.destroy(); }
+  // 놓을 데가 아닌 곳에서 떼거나 손가락을 빼앗기면 제자리로(아무것도 안 바뀜)
+  back() { this.endDrag(); this.press = null; this.sel = null; if (this.isOpen) this.relayout(true); }
+  pUp(p) {
+    const h = this.press, d = this.drag; if (d) { if (p.id !== d.id) return; if (p.wasCanceled) return this.back(); const x = p.x / GW.dpr, y = p.y / GW.dpr, i = this.slots.findIndex(q => BookScene.hit(q, x, y)), k = this.cells.findIndex(q => BookScene.hit(q, x, y)), ref = i >= 0 ? { k: 'p', i: i } : k >= 0 ? { k: 'b', i: this.page * BookScene.PAGE + k } : this.boxR && BookScene.hit(this.boxR, x, y) && !d.over ? { k: 'b', i: -1 } : null; this.endDrag(); if (!ref) return this.back(); const e = this.who(ref); if (e && e.n === this.sel) return this.relayout(true); if (ref.k === 'b' && GW.s.party.indexOf(this.sel) < 0) return this.back(); return this.put(ref); }
+    if (!h || p.id !== h.id) return; this.press = null; if (p.wasCanceled) { if (h.picked) this.back(); return; } if (h.moved) { const dx = (p.x - h.x) / GW.dpr, dy = (p.y - h.y) / GW.dpr; if (h.ref.k === 'b' && Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.3) this.flip(dx < 0 ? 1 : -1); else if (h.picked) this.relayout(true); return; } if (h.picked) return; this.tap(h.ref);
+  }
+  tap(ref) {
+    const s = GW.s, e = this.who(ref); if (this.need) return e && this.popup(e.g, e.n, 'bye'); if (this.tidy) { if (!e) return; const w = BAG.whyTidy(s, e.n); if (w) return this.say(w); if (this.tidy[e.n]) delete this.tidy[e.n]; else this.tidy[e.n] = 1; this.ask = null; this.msg = null; Snd.paper(); return this.relayout(true); }
+    if (!this.sel) return; if (e && e.n === this.sel) return this.select(null); if (ref.k === 'b' && s.party.indexOf(this.sel) < 0) return this.select(e ? e.n : null); this.put(ref);   // 보관함 귀신을 든 채 다른 보관함 귀신을 누르면 그것을 집음
+  }
+  // 든 귀신을 ref 칸에 놓음. 찬 칸이면 서로 바뀜. 안 되면 까닭을 말하고 그대로 들고 있음
+  put(ref) {
+    const s = GW.s, e = this.who(ref), at = s.party.indexOf(this.sel); if (ref.k === 'p') { if (at >= 0) return e ? this.did(BAG.swap(s, at, ref.i)) : this.select(null); const w = BAG.whyJoin(s, this.sel, e ? e.n : null); return this.did(!w && BAG.join(s, this.sel, e ? e.n : null), w); }
+    const w = e ? BAG.whyJoin(s, e.n, this.sel) : BAG.whyBench(s, this.sel); this.did(!w && (e ? BAG.join(s, e.n, this.sel) : BAG.bench(s, this.sel)), w);
+  }
+  auto() { const s = GW.s, was = s.party.slice(), L = BAG.best(s); if (BAG.sameParty(s, L)) { this.sel = null; return this.say('이미 가장 좋아요', null, 1); } if (!BAG.setParty(s, L)) return this.say('지금은 할 수 없어요'); this.sel = null; Snd.slot(); WORLD.save(); this.say('좋은 귀신으로 짰어요', () => { const ok = BAG.setParty(GW.s, was); if (ok) { Snd.slot(); WORLD.save(); } this.say(ok ? '되돌렸어요' : '되돌릴 수 없어요', null, ok); }, 1); }
+
+  // ── 칸 내용을 넘기는 칸 S에 놓음. 돌려줌: 내용의 키
   fill(S, bw) {
-    const holder = S.root, s = GW.s, C = UI.C, sc = this, T = DATA.TXT, gap = 8, opt = { scroll: S }; let y = 0;
-    const para = (str, o) => { const t = UI.text(sc, holder, o && o.x || 0, y, str, Object.assign({ s: 15, f: 'l', lh: 1.5, w: bw, c: C.text }, o)); y += t.ch + gap; return t; }, note = () => { if (this.note) para(this.note, { c: '#9a2a20' }); };
-    const kindPic = g => TEX.photo({ g: g });
-    // 단추 한 줄. list: [이름, 글, 으뜸, 할 일, 꺼짐, 작은 글]
-    const line = list => { const w = (bw - (list.length - 1) * 8) / list.length; list.forEach((b, i) => UI.btn(sc, holder, b[0], i * (w + 8), y, w, 50, b[2] ? 'main' : 'act', b[1], b[3], { s: 15, scroll: S, off: b[4], sub: b[5] })); y += 52 + gap; };
-    // 그림 + 글 줄들이 든 점선 칸. rows: [머리말, 글] 목록
-    const card = (img, name, kind, rows, o) => {
-      o = o || {}; const px = 74, w = bw - px - 9, y0 = y; let yy = y + 9; const bx = UI.group(sc, holder); yy += UI.rich(sc, bx, px, yy, w, [{ t: name, s: 13, f: 'b' }].concat(kind ? [{ t: '  ' + kind, s: 10.8, c: C.dim }] : []), { lh: 19.5 }).h;
-      rows.forEach(q => { yy += UI.rich(sc, bx, px, yy, w, (q[0] ? [{ t: q[0] + '  ', s: 12, f: 'l', c: C.acc }] : []).concat([{ t: q[1], s: 12, f: 'l', c: C.text }]), { lh: 18 }).h; });
-      const h = Math.max(yy - y0 + 9, 74), z = TEX.size(img), k = Math.min(56 / z[0], 56 / z[1]), im = UI.pic(sc, bx, img, 8 + (56 - z[0] * k) / 2, y0 + (o.topPic ? 9 : (h - z[1] * k) / 2), z[0] * k); if (o.dim) im.setAlpha(0.7); UI.box(sc, bx, 0, y0, bw, h, 'row'); y += h + gap;
-    };
-    if (this.fuse) return this.fuseTab(S, bw, { para: para, line: line, note: note, done: () => y - gap, add: v => { y += v; }, at: () => y });
-    if (this.need) return this.grid(S, bw, y, e => this.popup(e.g, e.n, 'bye'));
-    if (this.tab === 'team') {
-      const todo = DATA.todo(s); if (todo) { const f = UI.rich(sc, holder, 10, y + 7.5, bw - 20, [{ t: '지금 할 일 ', s: 15, f: 'b', c: C.acc }, { t: todo, s: 15, f: 'l', c: C.text }], { lh: 22.5 }); UI.box(sc, holder, 0, y, bw, f.h + 15, 'todo'); y += f.h + 15 + gap; }
-      let x = 0; [['아이콘_필름', '필름 ' + s.film + '/' + DATA.FILM + ' ·'], ['아이콘_약과', '약과 ' + s.yak + ' ·'], ['아이콘_엽전', '엽전 ' + s.money.coin]].forEach(q => { const z = TEX.size(q[0]); UI.pic(sc, holder, q[0], x, y + 11.25 - 10 * z[1] / z[0], 20); const t = UI.text(sc, holder, x + 24, y, q[1], { s: 15, f: 'l', lh: 1.5, c: C.text }); x += 24 + t.cw + 5; }); y += 22.5 + gap + 4;
-      const P = BAG.party(s), n = BAG.LIM.party, w = (bw - (n - 1) * 6) / n, h = BookScene.polaH(w), at = this.sel ? s.party.indexOf(this.sel) : -1;   // at: 차례를 바꾸려고 든 사진
-      for (let i = 0; i < n; i++) { const e = P[i], X = i * (w + 6); if (!e) { UI.box(sc, holder, X, y, w, h, 'slot'); UI.text(sc, holder, X + w / 2, y + h / 2 - 8, '빈자리', { s: 11, a: 'center', c: C.dim, maxW: w }); continue; } this.pola(holder, e, X, y, w, { tag: i ? '' : '맨 앞', on: i === at }); UI.zone(sc, holder, 'p-' + i, X, y, w, h, () => { if (at < 0) return this.popup(e.g, e.n); this.sel = null; if (at === i) return this.relayout(true); this.did(BAG.swap(s, at, i)); }, opt); }
-      y += h + gap + 2; note(); para(at >= 0 ? '바꿀 자리의 사진을 누르세요.' : '맨 앞이 싸움에 먼저 나가요. 사진을 누르면 약과를 먹이거나 차례를 바꿀 수 있어요. 마을에 돌아오면 혼이 다 차요.');
-    } else if (this.tab === 'box') {
-      const e = this.ask === 'who' && BAG.get(s, this.sel); if (e) {
-        para(DATA.GHOST[e.g].name + ' No.' + e.n + ' — 누구와 바꿀까요?'); const P = BAG.party(s), w = (bw - 24) / 5; P.forEach((q, i) => { this.pola(holder, q, i * (w + 6), y, w); UI.zone(sc, holder, 'with-' + i, i * (w + 6), y, w, BookScene.polaH(w), () => { const ok = BAG.join(s, e.n, q.n); this.ask = null; this.sel = null; if (ok) this.tab = 'team'; this.did(ok, '혼이 남은 귀신이 하나는 있어야 해요'); }, opt); }); y += BookScene.polaH(w) + gap; line([['who-no', '그만', 0, () => { this.fresh(); this.relayout(true); }]]);
-      } else { const c = BAG.boxCount(s), t = UI.text(sc, holder, 0, y, c + ' / ' + BAG.LIM.box, { s: 16, f: 'b', lh: 2 }); let x = bw; [['hp', '혼'], ['g', '종류'], ['n', '담은 차례']].forEach(q => { const w = q[1].length > 2 ? 76 : 48; x -= w; UI.btn(sc, holder, 'by-' + q[0], x, y, w, 32, this.sort === q[0] ? 'tabOn' : 'tab', q[1], () => { this.sort = q[0]; this.relayout(); }, { s: 12, f: 's', scroll: S }); x -= 5; }); void t; y += 32 + gap; if (s.area === 'village' && s.mons.some(e => DATA.FUSE.some(f => f.of.indexOf(e.g) >= 0))) line([['fuse', '겹쳐 인화', 0, () => { this.fresh(); this.fuse = {}; Snd.paper(); this.relayout(); }, false, '사진 두 장을 겹쳐 새 사진 한 장']]); if (!c) para('아직 비어 있어요. 함께 가는 다섯 자리가 다 차면 여기로 들어와요.', { s: 13 }); note(); y = this.grid(S, bw, y, e => this.popup(e.g, e.n)); }
-    } else if (this.tab === 'album') {
-      const kinds = DATA.CATCH.filter(g => BAG.known(s, g)); para('사진첩 ' + (kinds.length + 1) + '/70');
-      const cell = (bw - 25) / 6, grid = ids => {
-        ids.forEach((g, i) => {
-          const x = i % 6 * (cell + 5), yy = y + Math.floor(i / 6) * (cell + 5), G = g && DATA.GHOST[g], own = !!g && !!G && BAG.known(s, g), soft = own && !BAG.fixedKind(s, g), mark = g && s.marked.indexOf(g) >= 0;
-          if (own) UI.pic(sc, holder, kindPic(g), x + 1, yy + 1, cell - 2, cell - 2); else if (mark && G) { const z = TEX.size('그림자_' + G.name), h = cell * 0.8, w = h * z[0] / z[1]; UI.pic(sc, holder, '그림자_' + G.name, x + (cell - w) / 2, yy + (cell - h) / 2, w, h).setAlpha(0.7); }
-          if (soft) { UI.rect(sc, holder, x + 1, yy + cell - 13, cell - 2, 12, 0xf6ecd4, 0.9); UI.text(sc, holder, x + cell / 2, yy + cell - 13, '안 굳음', { s: 9, c: C.acc, a: 'center', maxW: cell }); } UI.box(sc, holder, x, yy, cell, cell, soft ? 'slotNew' : 'slot'); if (own || (mark && G)) UI.zone(sc, holder, 'sl-' + g, x, yy, cell, cell, () => this.popup(g), opt);
-        }); y += Math.ceil(ids.length / 6) * (cell + 5) - 5 + gap;
-      };
-      grid(['SAP']); y += 4; para('기본 ' + DATA.BASIC.length); grid(DATA.BASIC.map(no => 'B' + (no < 10 ? '0' : '') + no)); y += 4; para('합성 ' + DATA.MIXED); grid(Array.from({ length: DATA.MIXED }, (x, i) => 'F' + (i < 9 ? '0' : '') + (i + 1)));
-    } else if (this.tab === 'codex') {
-      y += 4; para('귀신'); ['SAP'].concat(DATA.CATCH).forEach(g => { const G = DATA.GHOST[g]; if (!BAG.known(s, g) && !s.seen[g]) return; const y0 = y; card(kindPic(g), G.name, G.kind, (DATA.el(g) ? [['속성', DATA.elLine(g)]] : []).concat([['효과', G.skill], ['얻는 곳', DATA.getOf(g)], ['쓰는 곳', DATA.useOf(g)]])); UI.zone(sc, holder, 'cx-' + g, 0, y0, bw, y - y0 - gap, () => this.popup(g), opt); });
-      y += 4; para('물건'); DATA.CATS.forEach(c => { const list = DATA.CARRY.filter(k => DATA.ITEMS[k].cat === c && this.has(k)); if (!list.length) return; para(c); list.forEach(k => { const I = DATA.ITEMS[k]; card(I.icon, I.name, '', [['효과', I.fx], ['얻는 곳', I.get], ['쓰는 곳', I.use]]); }); });
-    } else if (this.tab === 'notes') {
-      const w = Math.min(bw, 340), h = w * 250 / 188, x = (bw - w) / 2, tx = x + bw * 0.18, tw = w - bw * 0.4; UI.pic(sc, holder, '장면_쪽지종이', x, y, w, h); let yy = y + bw * 0.38; yy += UI.text(sc, holder, tx, yy, '할머니의 쪽지', { s: 14, f: 'b', c: '#7a3b1e', lh: 1.6 }).ch + 4; [T.note1, T.note2].forEach(n => { yy += UI.text(sc, holder, tx, yy, n, { s: 15, f: 'L', lh: 1.5, w: tw }).ch + 8; }); y += h + gap;
-      const pw = (bw - 16) / 3, ph = pw + 18, backs = { 옛사진1: T.old1back, 새사진1: T.new1back, 새사진2: T.new2back, 새사진3: T.new3back }, list = ['옛사진1', '새사진1', '옛사진2', '새사진2', '옛사진3', '새사진3', '옛사진4'].filter(k => this.has(k)), y1 = y; list.forEach((k, i) => { const px = i % 3 * (pw + 8), y = y1 + Math.floor(i / 3) * (ph + 8); UI.box(sc, holder, px, y, pw, ph, 'row'); UI.pic(sc, holder, k, px + 7, y + 7, pw - 14); UI.text(sc, holder, px + pw / 2, y + pw - 3, DATA.ITEMS[k].name, { s: 11, c: C.dim, a: 'center', maxW: pw }); UI.zone(sc, holder, 'ph-' + k, px, y, pw, ph, () => { const back = backs[k]; this.wipe(); GW.closeScene(this); GW.sc('Photo').open(k, back, DATA.ITEMS[k].name, () => { GW.busy = true; GW.openScene(this); this.relayout(); }); }, opt); }); y += Math.ceil(list.length / 3) * (ph + 8) - 8 + gap; line([['guide', T.guideT, 0, () => { this.wipe(); GW.closeScene(this); GW.sc('Guide').open(() => { GW.busy = true; GW.openScene(this); this.relayout(); }); }]]);
-    } else { y += optRow(this, holder, 'settings', 0, y, bw, '설정', '저장 · 저장 옮기기 · 느긋하게 · 소리 · 손', '열기', false, () => this.shut(() => GW.sc('Settings').open(() => this.open('set'))), opt) + gap; para('저장은 저절로 돼요. 귀신을 담거나 옮길 때, 싸움이 끝날 때, 구역을 오갈 때, 이야기가 바뀔 때, 앱을 나갈 때 남겨요.'); }
-    return y - gap;
+    const holder = S.root, s = GW.s, C = UI.C, sc = this, T = DATA.TXT, gap = 8, opt = { scroll: S }; let y = 0; const para = (str, o) => { const t = UI.text(sc, holder, o && o.a === 'center' ? 0 : 1, y, str, Object.assign({ s: 15, f: 'l', lh: 1.5, w: bw - 2, c: C.text }, o)); y += t.ch + gap; return t; }, line = list => { const w = (bw - (list.length - 1) * 8) / list.length; list.forEach((b, i) => UI.btn(sc, holder, b[0], i * (w + 8), y, w, 50, b[2] ? 'main' : 'act', b[1], b[3], { s: 15, scroll: S, off: b[4], sub: b[5] })); y += 52 + gap; };
+    if (this.fuse) return this.fuseTab(S, bw, { para: para, line: line, done: () => y, add: v => { y += v; }, at: () => y });
+    if (this.tab === 'dex' && this.part === 'ghost') {
+      // 번호 순서로 일흔 칸. 못 만남 = 번호만 · 만났지만 못 담음 = 검은 그림자 · 담음 = 그림
+      const pad = n => (n < 10 ? '0' : '') + n, ids = ['SAP'].concat(DATA.BASIC.map(n => 'B' + pad(n)), Array.from({ length: DATA.MIXED }, (x, i) => 'F' + pad(i + 1))), has = g => !!DATA.GHOST[g] && BAG.known(s, g), met = g => has(g) || !!s.seen[g], n1 = ids.filter(met).length, n2 = ids.filter(has).length; para('만남 ' + n1 + ' · 담음 ' + n2, { f: 'b', s: 16 }); const cols = bw >= 600 ? 10 : 6, cell = (bw - (cols - 1) * 5) / cols;
+      ids.forEach((g, i) => { const x = i % cols * (cell + 5), yy = y + Math.floor(i / cols) * (cell + 5), G = DATA.GHOST[g], tip = s.marked.indexOf(g) >= 0; UI.box(sc, holder, x, yy, cell, cell, 'slot'); if (has(g)) UI.pic(sc, holder, TEX.photo({ g: g }), x + 4, yy + 4, cell - 8, cell - 8); else if (G && met(g)) this.shade(holder, g, x, yy, cell); else { const t = UI.text(sc, holder, x + cell / 2, yy, String(i + 1), { s: 15, f: 'b', a: 'center', c: tip ? C.acc : '#96794c', maxW: cell }); t.y = GW.px(t.y + (cell - t.ch) / 2); if (tip) sc.glow(holder, x, yy, cell, cell); } if (G && (met(g) || tip)) UI.zone(sc, holder, 'sl-' + g, x, yy, cell, cell, () => this.popup(g), opt); });
+      return y + Math.ceil(ids.length / cols) * (cell + 5) + 4;
+    }
+    if (this.tab === 'dex') {   // 물건: 그림 + 이름 + 한 줄. 누르면 그 자리에서 효과 · 얻는 곳 · 쓰는 곳이 펼쳐짐
+      DATA.CATS.forEach(c => { const list = DATA.CARRY.filter(k => DATA.ITEMS[k].cat === c && this.has(k)); if (!list.length) return; para(c, { f: 'b', s: 15 }); list.forEach(k => { const I = DATA.ITEMS[k], y0 = y, on = this.item === k, z = TEX.size(I.icon), q = Math.min(40 / z[0], 40 / z[1]), bx = UI.group(sc, holder); UI.pic(sc, bx, I.icon, 10 + (40 - z[0] * q) / 2, y0 + 8 + (40 - z[1] * q) / 2, z[0] * q); UI.text(sc, bx, 62, y0 + 10, I.name, { s: 15, f: 'b' }); UI.text(sc, bx, 62, y0 + 31, I.one, { s: 12.5, c: C.dim, maxW: bw - 70 }); let h = 56; if (on) { let yy = y0 + 58; [['효과', I.fx], ['얻는 곳', I.get], ['쓰는 곳', I.use]].forEach(v => { yy += UI.rich(sc, bx, 12, yy, bw - 24, [{ t: v[0] + '  ', s: 13, f: 'l', c: C.acc }, { t: v[1], s: 13, f: 'l', c: C.text }], { lh: 20 }).h + 4; }); h = yy - y0 + 6; } UI.box(sc, bx, 0, y0, bw, h, 'row'); UI.zone(sc, bx, 'it-' + k, 0, y0, bw, h, () => { this.item = on ? null : k; Snd.paper(); this.relayout(true); }, opt); y += h + 6; }); y += 4; }); return y;
+    }
+    // 쪽지: 할 일 장 · 옛 사진 · 할머니의 쪽지 · 길 여는 법
+    { const y0 = y, L = DATA.steps(s), bx = UI.group(sc, holder); let yy = y0 + 11; yy += UI.text(sc, bx, 14, yy, '할 일 · 1장', { s: 17, f: 'b' }).ch + 8; L.forEach(q => { const g = sc.add.graphics(), cy = yy + 11; bx.add(g); if (q.done) { g.lineStyle(3, 0x557a4c, 1).beginPath(); g.moveTo(16, cy); g.lineTo(21, cy + 5); g.lineTo(29, cy - 6); g.strokePath(); } else if (q.now) g.fillStyle(0x8c4a1c, 1).fillCircle(22, cy, 5); else g.lineStyle(1.5, 0xa8885a, 1).strokeCircle(22, cy, 5); yy += UI.text(sc, bx, 38, yy, q.t, { s: 15, f: q.now ? 'b' : 'l', lh: 22 / 15, w: bw - 50, c: q.now ? C.acc : q.done ? C.dim : C.text }).ch + 5; }); if (DATA.stage(s) === 'end') yy += UI.text(sc, bx, 14, yy + 2, T.band.end, { s: 15, f: 'b', c: C.acc, w: bw - 28, lh: 1.4 }).ch + 6; UI.box(sc, bx, 0, y0, bw, yy - y0 + 7, 'todo'); y = yy + 7 + gap; }
+    const cols = bw >= 520 ? 5 : 3, pw = (bw - (cols - 1) * 8) / cols, ph = pw + 20, backs = { 옛사진1: T.old1back, 새사진1: T.new1back, 새사진2: T.new2back, 새사진3: T.new3back }, list = ['옛사진1', '새사진1', '옛사진2', '새사진2', '옛사진3', '새사진3', '옛사진4'].filter(k => this.has(k)), y1 = y; list.forEach((k, i) => { const px = i % cols * (pw + 8), y = y1 + Math.floor(i / cols) * (ph + 8); UI.box(sc, holder, px, y, pw, ph, 'row'); UI.pic(sc, holder, k, px + 7, y + 7, pw - 14); UI.text(sc, holder, px + pw / 2, y + pw - 3, DATA.ITEMS[k].name, { s: 11.5, c: C.dim, a: 'center', maxW: pw }); UI.zone(sc, holder, 'ph-' + k, px, y, pw, ph, () => { const back = backs[k]; this.wipe(); GW.closeScene(this); GW.sc('Photo').open(k, back, DATA.ITEMS[k].name, () => { GW.busy = true; this.at = GW.now(); GW.openScene(this); this.relayout(); }); }, opt); }); y += Math.ceil(list.length / cols) * (ph + 8) - 8 + gap;
+    { const w = Math.min(bw, 340), h = w * 250 / 188, x = (bw - w) / 2, tx = x + w * 0.18, tw = w * 0.6; UI.pic(sc, holder, '장면_쪽지종이', x, y, w, h); let yy = y + w * 0.38; yy += UI.text(sc, holder, tx, yy, '할머니의 쪽지', { s: 14, f: 'b', c: '#7a3b1e', lh: 1.6 }).ch + 4; [T.note1, T.note2].forEach(n => { yy += UI.text(sc, holder, tx, yy, n, { s: 15, f: 'L', lh: 1.5, w: tw }).ch + 8; }); y += h + gap; }
+    line([['guide', T.guideT, 0, () => { this.wipe(); GW.closeScene(this); GW.sc('Guide').open(() => { GW.busy = true; this.at = GW.now(); GW.openScene(this); this.relayout(); }); }]]); return y;
   }
-  // ── 겹쳐 인화: 재료마다 어느 개체를 쓸지 고르고 → 한 번 더 묻고 → 새 사진이 떠오름
-  fuseTab(S, bw, K) {
-    const s = GW.s, r = DATA.FUSE[0], F = this.fuse, holder = S.root, opt = { scroll: S }, G = DATA.GHOST, C = UI.C, w = Math.min(86, (bw - 60) / 3), h = BookScene.polaH(w), x0 = (bw - (w * 3 + 60)) / 2;
-    if (F.made) { const e = BAG.get(s, F.made); K.para('새 사진이 떠올랐다', { f: 'b', s: 16, a: 'center' }); const p = Math.min(200, bw * 0.6), x = (bw - p) / 2; UI.box(this, holder, x - 8, K.at(), p + 16, p + 16, { r: 2, fill: '#f2ecde' }); const im = UI.pic(this, holder, TEX.photo(e), x, K.at() + 8, p, p), blk = UI.rect(this, holder, x, K.at() + 8, p, p, 0x000000, 0.95); this.tweens.add({ targets: blk, alpha: 0, delay: 300, duration: 1500 }); void im; K.add(p + 24); K.para(G[e.g].name + ' No.' + e.n + (s.party.indexOf(e.n) >= 0 ? ' — 함께 가요' : ' — 보관함에 넣었어요'), { a: 'center' }); K.para(G[e.g].skill, { s: 13 }); K.line([['fuse-ok', '좋아요', 1, () => { this.fresh(); this.relayout(); }]]); return K.done(); }
-    const y = K.at(); r.of.concat([r.out]).forEach((g, i) => { const X = x0 + i * (w + 30), e = i < 2 && F[g] && BAG.get(s, F[g]); if (e) this.pola(holder, e, X, y, w); else { UI.box(this, holder, X, y, w, h, 'slot'); UI.text(this, holder, X + w / 2, y + h / 2 - 8, i < 2 || BAG.known(s, g) ? G[g].name : '?', { s: 12, a: 'center', c: C.dim, maxW: w }); } if (i < 2) UI.text(this, holder, X + w + 15, y + h / 2 - 12, i ? '→' : '+', { s: 18, f: 'b', a: 'center', c: C.acc }); }); K.add(h + 10); K.note();
-    const a = F[r.of[0]], b = F[r.of[1]];
-    if (this.ask === 'fuse') { K.para('두 사진이 사라져요. 정말 겹칠까요?', { c: '#9a2a20' }); K.line([['fuse-yes', '겹쳐 인화', 1, () => { const why = BAG.whyFuse(s, a, b), first = !BAG.known(s, r.out), got = why ? null : BAG.fuse(s, a, b); this.ask = null; if (got) this.fuse = { made: got.e.n }; if (got) Snd.shutter(); this.did(!!got, why); if (got) GW.sc('Show').open({ g: got.e.g, first: first, cap: '두 사진이 겹쳐 ' + GW.josa(G[got.e.g].name, '이', '가') + ' 떠올랐다' }); }], ['fuse-no', '그만', 0, () => { this.ask = null; this.relayout(true); }]]); return K.done(); }
-    K.line([['fuse-go', '겹치기', 1, () => { this.ask = 'fuse'; this.relayout(true); }, !(a && b)], ['fuse-back', '돌아가기', 0, () => { this.fresh(); this.relayout(); }]]);
-    r.of.forEach(g => { K.para(G[g].name, { f: 'b', s: 14 }); const L = s.mons.filter(e => e.g === g && !e.w), pw = (bw - 18) / 4, ph = BookScene.polaH(pw); if (!L.length) { K.para('아직 굳은 사진이 없어요.', { s: 13, c: C.dim }); return; } const y = K.at(); L.forEach((e, i) => { const X = i % 4 * (pw + 6), Y = y + Math.floor(i / 4) * (ph + 6); this.pola(holder, e, X, Y, pw, { on: F[g] === e.n, tag: s.party.indexOf(e.n) >= 0 ? '함께' : '' }); UI.zone(this, holder, 'mat-' + e.n, X, Y, pw, ph, () => { F[g] = F[g] === e.n ? null : e.n; this.note = ''; this.relayout(true); }, opt); }); K.add(Math.ceil(L.length / 4) * (ph + 6) + 6); });
-    return K.done();
-  }
+  // 만났지만 못 담은 귀신: 몸 그림(없으면 작은 사진)을 검게
+  shade(root, g, x, y, w) { const n = LOOK[g] ? ART.idle(g) : TEX.photo({ g: g }), z = TEX.size(n), k = Math.min((w - 10) / z[0], (w - 10) / z[1]); UI.pic(this, root, n, x + (w - z[0] * k) / 2, y + (w - z[1] * k) / 2, z[0] * k).setTint(0x140e0a).setAlpha(0.88); }
   has(k) { return ['필름', '약과', '엽전'].indexOf(k) >= 0 || !!GW.s.items[k]; }
-
-  // ── 보관함 칸: 보이는 줄만, 한 틀에 한 줄씩 만들고, 넘기면 지나간 줄은 지움 (150장이어도 가벼움)
-  grid(S, bw, top, fn) {
-    const list = BAG.sorted(GW.s, this.sort), cols = bw >= 520 ? 6 : 4, w = (bw - (cols - 1) * 6) / cols, h = BookScene.polaH(w), rh = h + 8, rows = Math.max(Math.ceil(list.length / cols) + (list.length < BAG.LIM.box ? 1 : 0), 2), made = this.rows = {};
-    const row = r => { const g = made[r] = UI.group(this, S.root, 0, top + r * rh); for (let c = 0; c < cols; c++) { const e = list[r * cols + c], x = c * (w + 6); if (r * cols + c >= BAG.LIM.box) break; if (e) { this.pola(g, e, x, 0, w); UI.zone(this, g, 'e-' + e.n, x, 0, w, h, () => fn(e), { scroll: S }); } UI.box(this, g, x, 0, w, h, 'slot'); } };
-    S.onScroll = () => { if (this.rows !== made) return; const a = Math.max(0, Math.floor((S.pos - top) / rh) - 1), b = Math.min(rows - 1, Math.floor((S.pos + S.h - top) / rh) + 1); Object.keys(made).forEach(r => { if (r < a || r > b) { made[r].destroy(); delete made[r]; } }); this.todo = []; for (let r = a; r <= b; r++) if (!made[r]) this.todo.push(r); this.makeRow = row; };
-    return top + rows * rh;
+  // 귀신 창(sc_card.js) = '자세히'. 개체를 보고 있으면 놓아주기 하나만
+  popup(g, n, ask) {
+    const s = GW.s, e = n ? BAG.get(s, n) : null, K = GW.sc('Card'), act = this.need || this.tab === 'ghost', done = (ok, why) => K.shut(() => { if (this.need && ok && !s.pend.length) { const d = this.need; this.need = null; WORLD.save(); this.shut(d); return; } this.did(ok, why); });
+    const bye = { text: '정말 놓아줄까요? ' + (e ? DATA.GHOST[g].name + ' No.' + e.n : '') + ' 사진은 돌아오지 않아요.', btns: [['bye-yes', '놓아주기', 1, () => { const w = BAG.why(s, e.n); done(!w && BAG.release(s, e.n), w); }], ['bye-no', '그만', 0, () => ask ? K.shut() : K.set({ ask: null })]] };
+    K.open({ g: g, n: n, btns: e && act && !this.need ? [['free', '놓아주기', 0, () => { const w = BAG.why(s, e.n); if (w) return done(false, w); K.set({ ask: bye }); }, g === BAG.HOME]] : [], ask: ask === 'bye' ? bye : null });
   }
-  update() { for (let i = 0; i < 1 && this.isOpen && this.rows && this.todo && this.todo.length; i++) this.makeRow(this.todo.shift()); }
-  dropRows() { this.todo = null; if (this.rows) Object.keys(this.rows).forEach(r => this.rows[r].destroy()); this.rows = null; if (this.sc) this.sc.onScroll = null; }
+
+  // ── 겹쳐 인화: 재료는 알아서 골라 넣어 둠(누르면 바뀜) → 한 번 더 묻고 → 새 사진이 떠오름
+  fuseTab(S, bw, K) {
+    const s = GW.s, r = DATA.FUSE.filter(f => f.of.every(g => g in this.fuse))[0] || DATA.FUSE[0], F = this.fuse, holder = S.root, opt = { scroll: S }, G = DATA.GHOST, C = UI.C, w = Math.min(86, (bw - 60) / 3), h = BookScene.cellH(w), x0 = (bw - (w * 3 + 60)) / 2;
+    if (F.made) { const e = BAG.get(s, F.made); K.add(8); K.para('새 사진이 떠올랐다', { f: 'b', s: 17, a: 'center' }); const p = Math.min(200, bw * 0.6), x = (bw - p) / 2; UI.box(this, holder, x - 8, K.at(), p + 16, p + 16, { r: 2, fill: '#f2ecde' }); UI.pic(this, holder, TEX.photo(e), x, K.at() + 8, p, p); const blk = UI.rect(this, holder, x, K.at() + 8, p, p, 0x000000, 0.95); this.tweens.add({ targets: blk, alpha: 0, delay: 300, duration: 1500 }); K.add(p + 24); K.para(G[e.g].name + (s.party.indexOf(e.n) >= 0 ? ' · 함께 가요' : ' · 보관함에 넣었어요'), { a: 'center' }); K.para(G[e.g].skill, { s: 13, a: 'center' }); K.line([['fuse-ok', '좋아요', 1, () => { this.fresh(); this.relayout(); }]]); return K.done(); }
+    K.add(4); K.para('겹쳐 인화', { f: 'b', s: 17, a: 'center' }); const y = K.at(); r.of.concat([r.out]).forEach((g, i) => { const X = x0 + i * (w + 30), e = i < 2 && F[g] && BAG.get(s, F[g]); if (e) this.cell(holder, e, X, y, w); else { UI.box(this, holder, X, y, w, h, 'slot'); UI.text(this, holder, X + w / 2, y + h / 2 - 8, i < 2 || BAG.known(s, g) ? G[g].name : '?', { s: 13, a: 'center', c: C.dim, maxW: w }); } if (i < 2) UI.text(this, holder, X + w + 15, y + h / 2 - 12, i ? '→' : '+', { s: 18, f: 'b', a: 'center', c: C.acc }); }); K.add(h + 10); const a = F[r.of[0]], b = F[r.of[1]];
+    if (this.ask === 'fuse') { K.para('두 사진이 사라져요. 정말 겹칠까요?', { c: '#9a2a20', a: 'center' }); K.line([['fuse-yes', '겹쳐 인화', 1, () => { const why = BAG.whyFuse(s, a, b), first = !BAG.known(s, r.out), got = why ? null : BAG.fuse(s, a, b); this.ask = null; if (got) this.fuse = { made: got.e.n }; if (got) Snd.shutter(); this.did(!!got, why); if (got) GW.sc('Show').open({ g: got.e.g, first: first, cap: '두 사진이 겹쳐 ' + GW.josa(G[got.e.g].name, '이', '가') + ' 떠올랐다' }); }], ['fuse-no', '그만', 0, () => { this.ask = null; this.relayout(true); }]]); return K.done(); }
+    K.line([['fuse-go', '겹치기', 1, () => { this.ask = 'fuse'; this.relayout(true); }, !(a && b)], ['fuse-back', '돌아가기', 0, () => { this.fresh(); this.relayout(); }]]); K.para('쓸 사진을 바꾸려면 아래에서 누르세요.', { s: 13, c: C.dim });
+    r.of.forEach(g => { K.para(G[g].name, { f: 'b', s: 15 }); const L = s.mons.filter(e => e.g === g && !e.w), n = bw >= 520 ? 6 : 4, pw = (bw - (n - 1) * 6) / n, ph = BookScene.cellH(pw), y = K.at(); L.forEach((e, i) => { const X = i % n * (pw + 6), Y = y + Math.floor(i / n) * (ph + 6); this.cell(holder, e, X, Y, pw, { on: F[g] === e.n, tag: s.party.indexOf(e.n) >= 0 ? '함께' : '' }); UI.zone(this, holder, 'mat-' + e.n, X, Y, pw, ph, () => { F[g] = e.n; Snd.paper(); this.relayout(true); }, opt); }); K.add(Math.ceil(L.length / n) * (ph + 6) + 6); }); return K.done();
+  }
+
+  update() {
+    if (!this.isOpen) return; const m = this.msg, d = this.drag, h = this.press, down = id => { const p = this.input.manager.pointers.filter(q => q.id === id)[0]; return p && p.isDown; }; if (m && !h && !d && GW.now() - m.at > (m.undo ? 4 : 3)) { this.msg = null; if (m.undo || this.tab === 'ghost') this.relayout(true); else if (this.msgG && this.msgG.scene) this.msgG.destroy(); }
+    if (d) { if (!down(d.id)) return this.back(); if (d.over && GW.now() - d.overAt > 0.5) { d.overAt = GW.now(); this.flip(d.over); } } else if (h && !down(h.id)) { this.press = null; if (h.picked) this.back(); }   // 전화가 오거나 몸짓에 손가락을 빼앗기면 제자리로 · 끌다가 ◀ ▶ 위에 0.5초 머물면 쪽이 넘어감
+  }
   // 가득 찼을 때의 머리: 새 사진 + 안내
   needHead(r, x, y, w) {
-    const s = GW.s, e = BAG.get(s, s.pend[0]); if (!e) return; const pw = 70, tw = w - pw - 12; this.pola(r, e, x, y, pw); UI.text(this, r, x + pw + 12, y, '보관함이 가득 찼어요', { s: 16, f: 'b', maxW: tw }); UI.text(this, r, x + pw + 12, y + 22, '놓아줄 사진 하나를 누르세요.' + (s.pend.length > 1 ? ' (새 사진 ' + s.pend.length + '장)' : ''), { s: 13, f: 'l', lh: 1.45, w: tw, c: UI.C.text });
-    UI.btn(this, r, 'drop-new', x + pw + 12, y + 68, Math.min(tw, 190), 38, 'act', '새 사진을 놓아주기', () => this.popup(e.g, e.n, 'bye'), { s: 14 });
+    const s = GW.s, e = BAG.get(s, s.pend[0]); if (!e) return; const pw = 76, tw = w - pw - 12; this.cell(r, e, x, y, pw); UI.text(this, r, x + pw + 12, y, '보관함이 가득 찼어요', { s: 17, f: 'b', maxW: tw }); UI.text(this, r, x + pw + 12, y + 24, '놓아줄 사진 하나를 누르세요.' + (s.pend.length > 1 ? ' (새 사진 ' + s.pend.length + '장)' : ''), { s: 13.5, f: 'l', lh: 1.4, w: tw, c: UI.C.text }); UI.btn(this, r, 'drop-new', x + pw + 12, y + 64, Math.min(tw, 200), 44, 'act', '새 사진을 놓아주기', () => this.popup(e.g, e.n, 'bye'), { s: 14 });
+  }
+  // ── 다섯이 꽉 찼을 때 새로 담으면: 보관함 몇에 보냈는지. '함께 가는 귀신과 바꾸기'를 누르면 바꿀 자리 다섯
+  pickCard() {
+    this.wipe(); UI.cam(this); const s = GW.s, k = this.pick, e = BAG.get(s, k.n), W = GW.W, H = GW.H, r = UI.group(this), w = Math.min(420, W - 20), iw = w - 28, cw = (iw - 24) / 5, ch = BookScene.cellH(cw), h = k.swap ? 168 + ch + 38 + 52 + 16 : 128 + 36 + 52 * 2 + 8 + 18, x = (W - w) / 2, y = (H - h) / 2, X = x + 14, C = UI.C, q = DATA.el(e.g), late = () => GW.now() - this.at >= 0.35, end = ok => { if (!late()) return; const d = k.done; this.pick = null; this.wipe(); GW.closeScene(this); GW.busy = false; if (ok) Snd.slot(); d(ok); };
+    UI.shield(this, r, 0x040508, 0.5); UI.box(this, r, x, y, w, h, 'paper'); this.cardRect = [x, y, w, h]; const p = 96; UI.box(this, r, X, y + 16, p + 10, p + 10, 'slot'); UI.pic(this, r, TEX.photo(e), X + 5, y + 21, p, p); const tx = X + p + 24, tw = iw - p - 24; UI.text(this, r, tx, y + 18, '새 귀신', { s: 13, c: C.acc }); UI.text(this, r, tx, y + 36, DATA.GHOST[e.g].name, { s: 21, f: 'b', maxW: tw }); UI.text(this, r, tx, y + 64, DATA.grade(e.g) + '급' + (q ? ' · ' + q : ''), { s: 14, c: C.dim }); UI.text(this, r, tx, y + 84, FT.brief[e.g] || '', { s: 13, w: tw, lh: 1.35, c: C.text });
+    if (!k.swap) { UI.text(this, r, W / 2, y + 136, '보관함 ' + (Math.floor(this.list().findIndex(m => m.n === e.n) / BookScene.PAGE) + 1) + '에 보냈어요', { s: 16, f: 'b', a: 'center', maxW: iw }); UI.btn(this, r, 'keep', X, y + 166, iw, 52, 'main', '좋아요', () => end(false)); UI.btn(this, r, 'swap-in', X, y + 226, iw, 52, 'act', '함께 가는 귀신과 바꾸기', () => { if (!late()) return; k.swap = true; this.at = GW.now(); Snd.paper(); this.relayout(); }); return; }
+    UI.text(this, r, W / 2, y + 138, '바꿀 자리를 누르세요', { s: 17, f: 'b', a: 'center', maxW: iw }); const yy = y + 168; BAG.party(s).forEach((m, i) => { const cx = X + i * (cw + 6); this.cell(r, m, cx, yy, cw, { no: i + 1, tag: i ? '' : '먼저 나감' }); this.glow(r, cx - 1, yy - 1, cw + 2, ch + 2); UI.zone(this, r, 'in-' + i, cx, yy, cw, ch, () => { if (late() && !BAG.whyJoin(s, e.n, m.n) && BAG.join(s, e.n, m.n)) end(true); }); }); UI.text(this, r, W / 2, yy + ch + 11, '바꾼 귀신은 보관함으로 가요', { s: 12.5, a: 'center', c: C.dim, maxW: iw }); UI.btn(this, r, 'keep', X, y + h - 16 - 52, iw, 52, 'act', '그대로 두기', () => end(false)); this.pulse();
   }
 }
+BookScene.PAGE = 30;   // 보관함 한 쪽 = 가로 5 × 세로 6
+BookScene.SORT = [['new', '새로 담은 순'], ['gr', '등급 순'], ['g', '종류 순']];
 // 설정 한 줄: 이름 · 작은 설명 · 오른쪽 값
 var OPT = { h: 52, two: 35, top: 5 };   // 좁은 화면의 줄: 높이 · 두 줄부터 더하는 값 · 위 여백 (비서실장이 글이 점선에 닿지 않게 정함)
 function optHeight(sub, w, tight) { return Math.max(tight ? OPT.h : 58, UI.wrap(sub, 's', 12, w).length * 15.5 + (tight ? OPT.two : 41)); }
@@ -3378,7 +3532,7 @@ class SettingsScene extends Phaser.Scene {
 }
 
 // ── sc_card.js
-// 귀문록 엔진판 — 귀신 창(수집 카드): 위는 대표 그림, 아래는 금테 두른 남색 옻칠 판. 사진첩 · 도감 · 보관함 · 함께에서 사진을 누르면 뜸. 뒤의 목록은 건드리지 않아, 닫으면 보던 자리 그대로
+// 귀문록 엔진판 — 귀신 창(수집 카드): 위는 대표 그림, 아래는 금테 두른 남색 옻칠 판. 귀신 칸의 '자세히'와 도감에서 뜸. 뒤의 목록은 건드리지 않아, 닫으면 보던 자리 그대로
 // 오른쪽 위 X 또는 창 밖을 누르면 닫힘. 그림을 누르면 화면 가득. '자세히'를 누르면 판이 올라오며 나머지 글이 펼쳐짐(넘길 것이 남으면 아래 화살표가 보임). 할 일 단추의 규칙은 bag.js, 저장은 sc_book.js가 함
 class CardScene extends Phaser.Scene {
   constructor() { super('Card'); }
@@ -3436,7 +3590,7 @@ class CardScene extends Phaser.Scene {
   // 자세히: 나머지 글 · 찍은 순간 · 가진 개체. 넘길 것이 남으면 아래가 흐려지고 화살표가 까딱임
   detail(r, X, y, iw, h, g, e) {
     const q = STATS.ghosts[g], G = DATA.GHOST[g], C = CardScene.C, S = this.sc = UI.scroller(this, X, 0, iw + 6, 100), hold = S.root, bw = iw - 6, opt = { scroll: S }; let yy = 2; const row = (a, b) => { if (b) yy += UI.rich(this, hold, 0, yy, bw, [{ t: a + '  ', s: 13, f: 's', c: C.acc }, { t: b, s: 13, f: 's', c: C.text }], { lh: 20 }).h + 6; };
-    row('갈래', CardScene.role(g) + (g === 'SAP' ? ' · ' + G.kind : '') + (e && e.w ? ' · 아직 안 굳음' : '')); if (q) row('능력', '체력 ' + q.hp + ' · 공격 ' + q.atk + ' · 방어 ' + q.def + ' · 속도 ' + q.spd); row('속성', DATA.elLine(g)); row('재주', (FT.skill[g] ? FT.skill[g] + (q ? q.cd === 'P' ? ' (늘 켜짐)' : ' (' + q.cd + '차례마다)' : '') + ' — ' : '') + G.skill); row('설명', G.desc); if (e) row('담은 곳', DATA.PLACE[e.at] || e.at); row('얻는 곳', DATA.getOf(g)); row('쓰는 곳', DATA.useOf(g));
+    row('갈래', CardScene.role(g) + (g === 'SAP' ? ' · ' + G.kind : '') + (e && e.w ? ' · 아직 마을에 안 가져감' : '')); if (q) row('능력', '체력 ' + q.hp + ' · 공격 ' + q.atk + ' · 방어 ' + q.def + ' · 속도 ' + q.spd); row('속성', DATA.elLine(g)); row('재주', (FT.skill[g] ? FT.skill[g] + (q ? q.cd === 'P' ? ' (늘 켜짐)' : ' (' + q.cd + '차례마다)' : '') + ' — ' : '') + G.skill); row('설명', G.desc); if (e) row('담은 곳', DATA.PLACE[e.at] || e.at); row('얻는 곳', DATA.getOf(g)); row('쓰는 곳', DATA.useOf(g));
     if (e && e.shot && LOOK[g]) { const p = 92; UI.pic(this, hold, TEX.shot(g, e.shot), 3, yy + 5, p, p); this.nine(hold, '칸_액자', 0, yy + 2, p + 6, p + 6, 26, 0.26); UI.text(this, hold, p + 16, yy + 8, '찍은 순간', { s: 13.5, f: 'b', c: C.head }); UI.text(this, hold, p + 16, yy + 30, (DATA.PLACE[e.at] || '') + '에서 셔터를 누른 그때', { s: 13, w: bw - p - 18, lh: 1.4, c: C.text }); yy += p + 16; }
     const L = this.mine(g, e), max = 12, n = 5, w = Math.floor((bw - (n - 1) * 8) / n); yy += 2; yy += UI.text(this, hold, 0, yy, '내가 가진 ' + G.name + ' ' + L.length + '마리', { s: 13.5, f: 'b', c: C.head }).ch + 7; L.slice(0, max).forEach((m, i) => this.thumb(hold, m, i % n * (w + 8), yy + Math.floor(i / n) * (w + 28), w, e, opt)); yy += Math.ceil(Math.min(L.length, max) / n) * (w + 28); if (L.length > max) yy += UI.text(this, hold, 0, yy, '나머지 ' + (L.length - max) + '마리는 보관함에서 볼 수 있어요.', { s: 12, w: bw, c: C.text }).ch + 4;
     const bh = h - 34; S.place(y, bh); S.done(yy + 4); this.plate(r, 'detail', X + iw - 74, y + bh + 4, 74, 27, 0, '접기', () => this.flip(), { s: 13, tall: 1 });
