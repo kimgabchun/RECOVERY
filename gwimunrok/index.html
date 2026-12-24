@@ -260,6 +260,7 @@ var GW = (function () {
     film: 8,                               // 붙임 2: 필름 8장
     camTimeout: 6,                         // 붙임 1: 6초 안 누르면 내려놓음(필름 안 씀)
     clearW: 0.30, blurW: 0.70,             // 붙임 1: 순간의 가운데에 맞춘 전체 폭(초)
+    lateShow: 0.20, lateGrace: 0.30,       // 순간의 모습을 뒤로 0.2초 더 보여 주고, 뒤쪽 판정은 0.3초 더 봐줌 (보고 누르는 데 걸리는 시간). 보이는 동안 누르면 늘 또렷
     relaxScale: 0.5,                       // 느긋하게: 움직임 절반 속도 → 폭이 실제로 두 배
     assistPause: 1.0,                      // 셔터 도움: 순간에 1초 멈춤
     holdCut: 0.5, holdMul: 2,              // 붙들기: 받는 피해 절반, 다음 차례 순간 두 배(안 쌓임)
@@ -341,7 +342,7 @@ var GW = (function () {
     var g = gameTime(tapReal, moments, o.relax, o.assist), best = null;
     moments.forEach(function (m) { if (best === null || Math.abs(g - m) < Math.abs(g - best)) best = m; });
     if (best === null) return { grade: 'empty', off: null, offReal: null, moment: null };
-    var off = g - best, mul = o.hold ? R.holdMul : 1, a = Math.abs(off);
+    var off = g - best, mul = o.hold ? R.holdMul : 1, a = off > 0 ? Math.max(0, off - R.lateGrace) : -off;
     var grade = a <= R.clearW / 2 * mul + EPS ? 'clear' : a <= R.blurW / 2 * mul + EPS ? 'blur' : 'empty';
     // 실제 초로 벗어난 값 (도움으로 멈춘 동안은 0)
     var mR = realTime(best, moments, o.relax, o.assist), offReal;
@@ -2257,11 +2258,11 @@ var WORLD = (function () {
     S.money.coin += (r.defeated || []).length;
     if (!B && (win || r.how === 'draw')) out.gone[c.id] = 1;   // 이번 나들이에 다시 안 나옴 (비기면 흩어짐)
     if (B && win) return closeGate(B);
-    away(false); W.fightOn = false; graceT = W.mapT + 1.0;
+    away(false); W.fightOn = false; graceT = W.mapT + (r.how === 'flee' ? 4 : 1);   // 도망치면 4초 동안은 다시 안 붙잡힘
     if (r.how === 'lose') {   // 전멸: 이번 나들이의 귀신 사진을 잃고 서낭당으로. 쓴 필름은 안 돌아옴
       var lost = BAG.loseNew(S); out.lost += lost; W.lostTotal = (W.lostTotal || 0) + lost; switchArea('village', 'lose');
     } else {
-      hero.x = hero.fx = r.how === 'draw' ? c.px : c.x; hero.y = hero.fy = r.how === 'draw' ? c.py : c.y; hero.p = 1; dog.p = 1; hero.free = dog.free = false; trail = null;
+      var back = r.how === 'draw' || r.how === 'flee'; hero.x = hero.fx = back ? c.px : c.x; hero.y = hero.fy = back ? c.py : c.y; hero.p = 1; dog.p = 1; hero.free = dog.free = false; trail = null;
       if (dog.x === hero.x && dog.y === hero.y) { dog.x = dog.fx = c.px; dog.y = dog.fy = c.py; if (dog.x === hero.x && dog.y === hero.y) { var v = DIRS[hero.dir]; dog.x = dog.fx = hero.x - v[0]; dog.y = dog.fy = hero.y - v[1]; } }
       placeShadows(true); W.shadows.forEach(function (s) { s.nextT = W.mapT + 1.2; }); ui().refresh(); save(); map().fade(true);
     }
@@ -2760,7 +2761,7 @@ class StageScene extends Phaser.Scene {
   }
   static fmt(o) { return (o > 0 ? '+' : o < 0 ? '−' : '') + Math.abs(o).toFixed(2); }
   shotNote() { return '연습이라 필름은 그대로'; }
-  caption(ph) { const j = ph.j, o = j.offReal, F = StageScene.fmt; return [{ clear: '또렷', blur: '흐릿', empty: '빈 사진' }[j.grade], o === null ? '' : (j.grade === 'clear' ? '순간을 잡았다 (' : o < 0 ? '너무 빨랐다 (' : '너무 늦었다 (') + F(o) + '초)', this.shotNote(ph)]; }
+  caption(ph) { const j = ph.j, o = j.offReal, F = StageScene.fmt; return [{ clear: '또렷', blur: '흐릿', empty: '빈 사진' }[j.grade], o === null ? '' : j.grade === 'clear' ? '순간을 잡았다' : (o < 0 ? '조금 빨랐다 (' : '조금 늦었다 (') + F(o) + '초)', this.shotNote(ph)]; }
   polaImg(root, x, y, w) { const im = this.add.image(x, y, this.pola).setOrigin(0, 0); im.setDisplaySize(w, w); root.add(im); return im; }
   develop() {
     const ph = this.photo; if (!ph) return; this.pola = TEX.shot(ph.who, ph.snap, { clear: 0, blur: 2, empty: 4 }[ph.j.grade]); const W = this.M.W, H = this.M.H, cap = this.caption(ph), pw = Math.min(W * 0.62, H * 0.52, 280), pad = Math.round(Math.min(W * 0.06, pw * 0.13)), iw = pw - pad * 2, C = this.polaG, cg = UI.group(this), ok = ph.out === 'captured', cx = W / 2 - pw / 2, cy = H * 0.47 - pw * 0.65, lin = Phaser.Textures.FilterMode.LINEAR; C.removeAll(true);
@@ -2872,9 +2873,15 @@ class FightScene extends StageScene {
     const im = UI.pic(this, L, name, -dw / 2, -lh / 2, dw); if (!can) im.setTint(0xb3b3b3); UI.text(this, L, 0, lh / 2 - 1, camTxt, { s: 11, c: UI.C.cream, a: 'center', sh: 1 }); if (can) UI.zone(this, L, 'camera', -dw / 2, -lh / 2, dw, lh, () => this.lens(), { fx: () => UI.flash(this, im) });
     if (ready) this.wob = this.tweens.add({ targets: L, angle: { from: -1.6, to: 1.6 }, duration: 250, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); this.bundle(on); this.mark1(on);
   }
+  // 도망: 우리 차례면 언제나 됨. 한 번 되물음
+  runBtn(g, x, y) { UI.btn(this, g, 'flee', x, y, 60, 32, 'small', '도망', () => this.askFlee(), { s: 13, f: 's' }); }
+  askFlee() {
+    if (!this.st || this.card || ['choose', 'pick', 'between'].indexOf(this.phase) < 0) return; const tomb = this.st.waves.length > 1; Snd.paper();
+    this.card = { title: '도망칠까요?', runs: [{ t: tomb ? '무덤 밖으로 나가요. 다시 들어오면 처음부터 싸워요.\n담은 사진은 그대로예요.' : '싸움을 그만두고 지도로 돌아가요.\n사진은 잃지 않아요. 귀신은 그 자리에 남아요.', s: 15, f: 'l' }], btns: [['flee-go', '도망친다', 1, () => { this.card = null; Snd.whoosh(); this.close(Object.assign(this.result(), { how: 'flee', cap: null })); }], ['flee-no', '계속 싸운다', 0, () => { this.card = null; this.cardG.removeAll(true); }]] }; this.drawCard();
+  }
   // 사진 묶음: 함께 온 귀신들의 사진을 부채처럼 겹친 단추 (오른쪽 가장자리, 부적 줄 바로 위)
   bundle(on) {
-    const g = this.swapG, M = this.M, b = DUEL.bench(this.st), n = b.length; g.removeAll(true); if (this.st.us.length < 2) return; const x = M.W - 44, y = M.H - M.band - GW.sab - 34, act = on && n > 0, lin = Phaser.Textures.FilterMode.LINEAR, show = (n ? b : this.st.us.filter(u => u.slot !== this.st.on)).slice(0, 3);
+    const g = this.swapG, M = this.M, b = DUEL.bench(this.st), n = b.length; g.removeAll(true); if (on) this.runBtn(g, M.W - 74, M.H - M.band - GW.sab - 34 - 32 - 38); if (this.st.us.length < 2) return; const x = M.W - 44, y = M.H - M.band - GW.sab - 34, act = on && n > 0, lin = Phaser.Textures.FilterMode.LINEAR, show = (n ? b : this.st.us.filter(u => u.slot !== this.st.on)).slice(0, 3);
     const c = UI.group(this, g, x, y); show.slice().reverse().forEach((u, i, a) => { const q = UI.group(this, c, (i - (a.length - 1) / 2) * 9, 0).setAngle((i - (a.length - 1) / 2) * 13); UI.box(this, q, -19, -23, 38, 46, 'pola').texture.setFilter(lin); UI.pic(this, q, TEX.photo(this.entry(u.slot)), -16, -20, 32, 32); });
     UI.text(this, g, x, y + 24, '교체 ' + n, { s: 11, c: UI.C.cream, a: 'center', sh: 1 }); if (!act) c.setAlpha(0.45); else UI.zone(this, g, 'swap', x - 36, y - 32, 72, 70, () => { this.phase = 'swap'; Snd.paper(); this.panel(); this.hud(true); this.tip('누구로 바꿀까요? (한 차례를 써요)'); });
   }
@@ -2890,6 +2897,7 @@ class FightScene extends StageScene {
       if (ok) UI.zone(this, c, 'to-' + i, 0, 0, w, h, () => this.goIn(i));
     });
     if (this.phase === 'between' && (s.yak > 0 || this.feeding)) UI.btn(this, g, 'feed', M.W - 10 - 84, y - 40, 84, 34, 'small', this.feeding ? '그만' : '약과 ' + s.yak, () => { this.feeding = !this.feeding; Snd.paper(); this.panel(); this.betweenTip(); }, { s: 13, f: 's' });
+    if (this.phase === 'between' || this.phase === 'pick') this.runBtn(g, this.phase === 'between' && (s.yak > 0 || this.feeding) ? M.W - 10 - 84 - 66 : M.W - 70, y - 39);
     if (this.phase === 'swap') UI.btn(this, g, 'swap-x', M.W - 10 - 60, y - 40, 60, 34, 'small', '그만', () => { this.phase = 'choose'; this.panel(); this.hud(); }, { s: 13, f: 's' });
   }
   betweenTip() { const s = this.st; this.tip(this.feeding ? '누구에게 먹일까요? (혼 40%)' : '다음은 ' + DATA.GHOST[s.waves[s.wave + 1]].name + ' — 누구를 내보낼까요?'); }
@@ -2918,9 +2926,16 @@ class FightScene extends StageScene {
     const s = this.st, shown = { us: DUEL.me(s).hp, them: s.foe.hp, on: s.on }, foe = k === 'them', intent = s.foe.cut || s.foe.stun ? 'rest' : s.foe.intent, seq = []; let at = foe ? 0.55 : 0.05;
     const ev = rule(s, arg); if (!ev.length) return this.next(); ev.forEach(e => { const d = { hold: 0.6, rest: 0.6, extra: 0.6, sick: 0.7, curse: 0.7, back: 0.7, miss: 0.6, cast: 0.6, note: 0.3, heal: 0.8, swap: 0.8, in: 0.6 }[e.kind] || 0.9; seq.push({ at: at, dur: d, e: e }); at += d; });
     this.shown = shown; this.res = { seq: seq, done: {}, who: k, intent: intent }; this.phase = 'resolve'; this.panel(); this.hud(); this.fx = foe ? { them: intent === 'skill' ? { skill: 1 } : { ready: 1 } } : {};
-    // 일 하나 = 트윈 하나(0→1). 타격은 0.35에서 몸에 닿고 그때 혼이 줄어듦
-    seq.forEach((q, i) => { const v = { k: 0 }; this.tweens.add({ targets: v, k: 1, delay: q.at * 1000, duration: q.dur * 1000, onUpdate: () => this.step(i, v.k), onComplete: () => { this.land(i); this.fx = {}; } }); }); this.time.delayedCall((at + 0.15) * 1000, () => { seq.forEach((q, i) => this.land(i)); this.finish(); });
+    // 일 하나 = 0→1 (play가 나아가게 함). 타격은 0.35에서 몸에 닿고 그때 혼이 줄어듦
+    this.res.t = 0; this.res.end = at + 0.15; this.res.ended = {}; this.resAt = GW.now();
   }
+  // 매 장면: 지금 차례를 나아가게 함. 옛 차례가 새 차례를 건드릴 수 없음
+  play() {
+    const r = this.res; if (!r || r.end === undefined) return; const now = GW.now(), d = Math.min(0.05, Math.max(0, now - this.resAt)); this.resAt = now; r.t += d;
+    for (let i = 0; i < r.seq.length; i++) { const q = r.seq[i]; if (r.t < q.at) break; if (r.ended[i]) continue; const k = Math.min(1, (r.t - q.at) / q.dur); this.step(i, k); if (k >= 1) { r.ended[i] = 1; this.land(i); this.fx = {}; } }
+    if (r.t >= r.end) { r.seq.forEach((q, i) => this.land(i)); this.finish(); }
+  }
+  update() { if (!this.isOpen || !this.world || !this.world.scene) return; if (this.st) this.play(); if (this.isOpen && this.world && this.world.scene) this.act(); }
   finish() { this.res = null; this.shown = null; this.fx = {}; this.next(); }
   step(i, k) {
     const e = this.res.seq[i].e, f = {}, fx = this.fx = { [e.who]: f }, a = this.P[e.who], b = e.to && this.P[e.to], M = this.M, out = this.P.us.x + 60;
@@ -3041,10 +3056,11 @@ class CameraScene extends Phaser.Scene {
 
   // ── 보기창 안 움직임: 게임 시각 g에서 {x 비율, run, dir, pre(몸 낮춤 = 순간 직전), up(순간)}
   //  '순간' 그림은 또렷 판정 폭(±0.15초, 붙들기 뒤 ±0.30초)에만 보임. 그 직전 0.22초는 몸을 낮추는 예비 동작
+  static seen(g, m, cw) { return g >= m - cw - 1e-9 && g <= m + cw + RULES.R.lateShow + 1e-9; }   // 순간의 모습이 보이는 동안
   static half(a) { return RULES.R.clearW / 2 * (a.hold ? RULES.R.holdMul : 1); }
   static poseAt(g, a) {
-    const way = LOOK[a.who] && LOOK[a.who].way; if (way === 'root') { const cw = CameraScene.half(a), up = a.moments.some(m => Math.abs(g - m) <= cw + 1e-9); return { x: 0.5, up: up ? 1 : 0, dir: -1 }; }   // 꼼짝 안 함: 발밑의 금만 꺼짐
-    if (way === 'puff') { const cw = CameraScene.half(a), up = a.moments.some(m => Math.abs(g - m) <= cw + 1e-9); return { x: 0.5 + Math.sin(g * 0.9 + a.start * 6) * 0.16, up: up ? 1 : 0, dir: -1, puff: up ? 0 : CameraScene.puffAt(g, a, cw) }; }
+    const way = LOOK[a.who] && LOOK[a.who].way; if (way === 'root') { const cw = CameraScene.half(a), up = a.moments.some(m => CameraScene.seen(g, m, cw)); return { x: 0.5, up: up ? 1 : 0, dir: -1 }; }   // 꼼짝 안 함: 발밑의 금만 꺼짐
+    if (way === 'puff') { const cw = CameraScene.half(a), up = a.moments.some(m => CameraScene.seen(g, m, cw)); return { x: 0.5 + Math.sin(g * 0.9 + a.start * 6) * 0.16, up: up ? 1 : 0, dir: -1, puff: up ? 0 : CameraScene.puffAt(g, a, cw) }; }
     const m = a.moments, pos = a.pos, cw = CameraScene.half(a), dog = a.kind === 'practice', PRE = CameraScene.PRE, E = GW.ease, lerp = GW.lerp; let end = 0, px = a.start, dir = -1;
     for (let i = 0; i < m.length; i++) {
       const s0 = m[i] - cw - PRE, mid = a.mids[i];
@@ -3054,14 +3070,14 @@ class CameraScene extends Phaser.Scene {
         if (k < h2) return { x: mid, run: 0, dir: pos[i] > mid ? 1 : -1 };
         return { x: lerp(mid, pos[i], E((k - h2) / (1 - h2))), run: 1, dir: pos[i] > mid ? 1 : -1 };
       }
-      dir = pos[i] > mid ? 1 : -1; if (g < m[i] - cw - 1e-9) return { x: pos[i], pre: 1, dir: dir }; if (g <= m[i] + cw + 1e-9) return { x: pos[i], up: 1, dir: dir };
-      end = m[i] + cw + (dog ? 0 : 0.2); if (g <= end) return { x: pos[i], dir: dir }; px = pos[i];
+      dir = pos[i] > mid ? 1 : -1; if (g < m[i] - cw - 1e-9) return { x: pos[i], pre: 1, dir: dir }; if (CameraScene.seen(g, m[i], cw)) return { x: pos[i], up: 1, dir: dir };
+      end = m[i] + cw + RULES.R.lateShow; if (g <= end) return { x: pos[i], dir: dir }; px = pos[i];
     }
     const k2 = (g - end) * 2.4; return { x: GW.clamp(px + Math.sin(k2) * 0.3, 0.05, 0.95), run: 1, dir: Math.cos(k2) > 0 ? 1 : -1 };
   }
   // 역귀의 숨: 순간 앞 빈틈을 나눠 짧게 뿜고 · 짧게 뿜고 · 길게 뿜은 뒤(순간까지 이어짐) 숨을 들이쉼. 순간 사이가 짧으면 그만큼 빨라짐
   static puffAt(g, a, cw) {
-    for (let i = 0; i < a.moments.length; i++) { const e = a.moments[i] - cw, s = i ? a.moments[i - 1] + cw + 0.1 : 0; if (g >= e) continue; if (g < s) return 0; const k = (e - g) / Math.min(1.5, e - s); return k < 0.45 || (k > 0.55 && k < 0.68) || (k > 0.8 && k < 0.93) ? 1 : 0; } return 0;
+    for (let i = 0; i < a.moments.length; i++) { const e = a.moments[i] - cw, s = i ? a.moments[i - 1] + cw + RULES.R.lateShow + 0.05 : 0; if (g >= e) continue; if (g < s) return 0; const k = (e - g) / Math.min(1.5, e - s); return k < 0.45 || (k > 0.55 && k < 0.68) || (k > 0.8 && k < 0.93) ? 1 : 0; } return 0;
   }
   // 귀신마다 다른 몸짓. 고혼: 등을 보이고 흐려졌다 순간이 가까울수록 진해짐 · 야광귀: 순간 사이에 발을 들었다 놓는 속임수
   static gesture(a, p, g) {
@@ -3095,8 +3111,8 @@ class LidScene extends Phaser.Scene {
   g() { return RULES.gameTime(GW.now() - this.t0, this.plan.moments, this.plan.relax, this.plan.assist); }
   // 눈꺼풀이 감긴 정도 0(뜸)~1(감김). 활짝 열리는 폭 = 또렷 판정 폭
   static closed(g, p) {
-    const cw = RULES.R.clearW / 2, E = GW.ease; let c = E(g / 0.5) * (0.97 + 0.03 * Math.sin(g * 21)); p.feints.forEach(f => { const d = Math.abs(g - f); if (d < 0.16) c = Math.min(c, 1 - 0.34 * (1 - d / 0.16)); });
-    p.moments.forEach(m => { if (g >= m - cw && g <= m + cw) c = 0; else if (g > m - cw - 0.07 && g < m) c = Math.min(c, (m - cw - g) / 0.07); else if (g > m && g < m + cw + 0.2) c = Math.min(c, (g - m - cw) / 0.2); }); return GW.clamp(c, 0, 1);
+    const LS = RULES.R.lateShow, cw = RULES.R.clearW / 2, E = GW.ease; let c = E(g / 0.5) * (0.97 + 0.03 * Math.sin(g * 21)); p.feints.forEach(f => { const d = Math.abs(g - f); if (d < 0.16) c = Math.min(c, 1 - 0.34 * (1 - d / 0.16)); });
+    p.moments.forEach(m => { if (g >= m - cw && g <= m + cw + LS) c = 0; else if (g > m - cw - 0.07 && g < m) c = Math.min(c, (m - cw - g) / 0.07); else if (g > m && g < m + cw + LS + 0.2) c = Math.min(c, (g - m - cw - LS) / 0.2); }); return GW.clamp(c, 0, 1);
   }
   draw(c) {
     const g = this.lids, W = GW.vw, H = GW.H; g.clear(); if (c <= 0.001) return; g.fillStyle(0x07050a, 1); const N = 28, mid = H * 0.5 + 1, side = Math.min(1, c * 1.7);   // 가운데보다 양옆이 먼저 감겨 눈 모양으로 열림
