@@ -710,9 +710,9 @@ var GW = (function () {
   // 새 게임의 첫 만남인지: 아직 안개에서 만난 적이 없고 첫 자리도 안 찍은 저장
   function isFirst(s) { return !s.flags.mist1 && !s.flags.spot1; }
   function start(s, r) { return isFirst(s) ? M.start[0] : roll(r); }
-  // 누가 나올지: 오래 안 나온 귀신이 있으면 표의 앞쪽부터 그 귀신, 아니면 확률대로
+  // 누가 나올지: 표의 확률대로만(오래 안 나온 귀신을 챙기던 규칙은 BOSS 결정으로 뺌, 2026-12-25)
   function who(t, seen, r) {
-    var L = M[t].g, due = L.filter(function (q) { return (seen[q[0]] || 0) >= M.wait; })[0]; if (due) return due[0];
+    var L = M[t].g;
     var x = r() * L.reduce(function (a, q) { return a + q[1]; }, 0); for (var i = 0; i < L.length; i++) { x -= L[i][1]; if (x < 0) return L[i][0]; } return L[L.length - 1][0];
   }
   // 만남 하나를 정하고, 안 나온 횟수(mistSeen)와 만난 적 있음(mist1)을 저장 값에 적음. 돌려줌 { g, lv }
