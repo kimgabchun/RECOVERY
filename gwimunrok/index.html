@@ -834,9 +834,9 @@ var GW = (function () {
   // 큰 싸움(B: data.js의 BOSS 한 줄)의 상대 레벨: 처음은 정해진 값, 다시 열린 뒤에는 우리 최고보다 조금 높게(100까지) · 담은 레벨: 처음 이기기 전에는 만난 레벨 그대로(0), 뒤에는 그 장 안개의 가장 높은 레벨
   function bossLvs(s, B) { return B.lvs.map(function (lv) { return s.flags[B.flag] ? Math.min(LV.max, Math.max(lv, top(s) + B.again[0])) : lv; }); }
   function bossCatch(s, B) { return s.flags[B.flag] ? B.again[1] : 0; }
-  // 경험 주기: 개체(또는 싸움 속 사본) 하나에 x. 레벨이 오르면 남은 혼은 비율로 커짐. 돌려줌 { n, g, lv0, xp0, lv, xp }
+  // 경험 주기: 개체(또는 싸움 속 사본) 하나에 x. 레벨이 오르면 혼이 가득 참(BOSS 결정 2026-12-25). 쓰러진 귀신은 쓰러진 채. 돌려줌 { n, g, lv0, xp0, lv, xp }
   function gain(e, x) {
-    var r = { n: e.n, g: e.g, lv0: e.lv, xp0: e.xp, got: x }; if (e.e2) r.e2 = e.e2; if (e.lv < LV.max) e.xp += x; while (e.lv < LV.max && e.xp >= ST.need(e.lv)) { e.xp -= ST.need(e.lv); var m = max(e); e.lv++; e.hp = scale(e.hp, m, max(e)); } if (e.lv >= LV.max) e.xp = 0; r.lv = e.lv; r.xp = e.xp; return r;
+    var r = { n: e.n, g: e.g, lv0: e.lv, xp0: e.xp, got: x }; if (e.e2) r.e2 = e.e2; if (e.lv < LV.max) e.xp += x; while (e.lv < LV.max && e.xp >= ST.need(e.lv)) { e.xp -= ST.need(e.lv); e.lv++; if (e.hp > 0) e.hp = max(e); } if (e.lv >= LV.max) e.xp = 0; r.lv = e.lv; r.xp = e.xp; return r;
   }
   // 이긴 상대 하나(foe { g, lv })의 몫을 list(싸움에 함께 간 귀신의 사본)마다. 저마다의 레벨로 셈. big 큰 싸움
   function share(list, foe, big) { var gr = D.grade(foe.g); return list.map(function (e) { return gain(e, ST.exp(foe.lv, e.lv, gr, big)); }); }
