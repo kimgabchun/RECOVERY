@@ -31,6 +31,8 @@ html, body { word-break: keep-all; overflow-wrap: break-word; background: #07080
 /* 그림을 기다리는 동안: 어두운 화면 위에 한 줄. 못 받았을 때만 바탕과 단추 둘(pack.js) */
 #pack { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; white-space: pre-line; color: #e8dcc0; font: 16px/1.6 Galmuri11, sans-serif; z-index: 7; touch-action: none; } #pack.on { display: flex; } #pack.ask { background: rgba(7, 8, 13, .88); }
 #pack button { display: none; min-width: 200px; min-height: 48px; font: 700 16px Galmuri11, sans-serif; color: #2e2014; background: #e6d5ad; border: 2px solid #6b4a2b; border-radius: 8px; -webkit-appearance: none; appearance: none; } #pack.ask button { display: block; }
+/* 처음 시작의 이름 칸: 종이와 점선은 Phaser가 그리고, 글자만 여기서 받음(sc_who.js가 자리를 맞춤) */
+#whoN { position: fixed; display: none; box-sizing: border-box; padding: 0 8px; text-align: center; font: 700 20px Galmuri11, sans-serif; color: #2e2014; background: transparent; border: 0; border-radius: 6px; user-select: text; touch-action: manipulation; -webkit-appearance: none; appearance: none; outline: none; caret-color: #8c2f14; z-index: 6; } #whoN.on { display: block; } #whoN::selection { background: #dcb466; color: #2e2014; }
 #licX, #move button { flex: none; min-height: 48px; font: 700 16px Galmuri11, sans-serif; color: #2e2014; background: #e6d5ad; border: 2px solid #6b4a2b; border-radius: 8px; -webkit-appearance: none; appearance: none; }
 
 </style></head>
@@ -39,6 +41,7 @@ html, body { word-break: keep-all; overflow-wrap: break-word; background: #07080
 <p id="nogl">이 기기에서 게임 그림(WebGL)을 켜지 못했어요.</p>
 <div id="lic"><pre id="licP"></pre><button id="licX">닫기</button></div>
 <div id="move"><h2>저장 옮기기</h2><p id="mvMsg"></p><button id="mvCopy">지금 저장을 글로 복사</button><textarea id="mvT" placeholder="여기에 저장 글을 붙여 넣으세요" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><button id="mvLoad">붙여 넣은 저장 불러오기</button><div id="mvAsk"><button id="mvYes">불러오기</button><button id="mvNo">그만</button></div><button id="mvX">닫기</button></div>
+<input id="whoN" type="text" lang="ko" inputmode="text" enterkeyhint="next" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="이름">
 <div id="pack"><p id="packT"></p><button id="packY">다시 해 보기</button><button id="packN">처음으로</button></div>
 <i id="probe"></i><div id="err"></div>
 <script type="text/plain" id="lic-phaser">
@@ -233,8 +236,9 @@ var GW = (function () {
   G.saveNote = function () { return SAY[G.saveWhy] || ''; };
   G.saveText = function () { return SAY[G.saveWhy] || (G.savedAt ? '저장했어요 (' + new Date(G.savedAt).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }) + ')' : '아직 저장 전이에요'); };
   // 불러온 저장으로 처음부터 다시 들어감 (어디에 있었든 장면을 모두 닫고)
-  G.restart = function (s) {
-    ['Settings', 'Shop', 'Show', 'Grow', 'Todo', 'Guide', 'Photo', 'Card', 'Book', 'Opening', 'Lid', 'Camera', 'Fight', 'Ui', 'Map', 'Title'].forEach(function (k) { var c = G.sc(k); if (!c.isOpen) return; G.game.scene.resume(k); c.scene.setVisible(true); if (c.sc && c.sc.destroy) { c.sc.destroy(); c.sc = null; } if (k !== 'Map' && k !== 'Ui') UI.clear(c); G.closeScene(c); });
+  G.restart = function (s, asked) {
+    WHO.take(s, G.s); if (!asked) return WHO.need(s, function (q) { G.restart(q, true); });   // 이름과 고장이 없는 저장이면 지금 것을 이어받고, 그것도 없으면 먼저 물음
+    ['Settings', 'Shop', 'Show', 'Grow', 'Todo', 'Guide', 'Photo', 'Card', 'Book', 'Opening', 'Who', 'Lid', 'Camera', 'Fight', 'Ui', 'Map', 'Title'].forEach(function (k) { var c = G.sc(k); if (!c.isOpen) return; G.game.scene.resume(k); c.scene.setVisible(true); if (c.sc && c.sc.destroy) { c.sc.destroy(); c.sc = null; } if (k !== 'Map' && k !== 'Ui') UI.clear(c); G.closeScene(c); });
     G.pause('settings', false); G.busy = false; WORLD.reset(); WORLD.enter(s); WORLD.save(); G.sc('Ui').toast('저장을 불러왔어요');
   };
 
@@ -1650,6 +1654,22 @@ var GW = (function () {
   if (HERE) module.exports = api; else root.RARE = api;
 })(this);
 
+// ── home.js
+// 귀문록 엔진판 — 이름과 고장: 쓸 수 있는 이름인지 · 사는 곳 17 · 이름 뒤에 붙는 말 (화면 없음 · node에서도 돈다). 저장에는 name(글자 그대로)과 home(아래 열쇠)
+(function (root) {
+  'use strict';
+  var KEYS = ['seoul', 'busan', 'daegu', 'incheon', 'gwangju', 'daejeon', 'ulsan', 'sejong', 'gyeonggi', 'gangwon', 'chungbuk', 'chungnam', 'jeonbuk', 'jeonnam', 'gyeongbuk', 'gyeongnam', 'jeju'], NAMES = ['서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종', '경기', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주'];
+  function norm(t) { t = typeof t === 'string' ? t : ''; return t.normalize ? t.normalize('NFC') : t; }
+  // 쓸 수 없는 까닭(있으면 글, 없으면 ''). 다 지어진 한글 · 영어 · 숫자만이라 화면에 그대로 그려도, 글로 옮겨도 안전함
+  function why(t) { t = norm(t); return !t ? '2~8글자' : /\s/.test(t) ? '빈칸은 쓸 수 없어요' : /[ㄱ-ㅎㅏ-ㅣ]/.test(t) ? '글자를 끝까지 써 주세요' : !/^[가-힣A-Za-z0-9]+$/.test(t) ? '한글 · 영어 · 숫자만 쓸 수 있어요' : t.length < 2 ? '두 글자부터예요' : t.length > 8 ? '여덟 글자까지예요' : ''; }
+  function name(k) { var i = KEYS.indexOf(k); return i < 0 ? '' : NAMES[i]; }
+  function end(w) { return (w.charCodeAt(w.length - 1) - 0xAC00) % 28 > 0; }   // 받침이 있는지
+  // 저장에서 읽기: 둘 다 멀쩡할 때만. 하나라도 이상하면 둘 다 비워 다시 묻게
+  function read(o, s) { if (typeof o.name === 'string' && !why(o.name) && KEYS.indexOf(o.home) >= 0) { s.name = norm(o.name); s.home = o.home; } return s; }
+  var api = { KEYS: KEYS, NAMES: NAMES, norm: norm, why: why, name: name, read: read, has: function (s) { return !!(s && s.name && s.home); }, iga: function (k) { var w = name(k); return w + (end(w) ? '이' : '가'); }, yeyo: function (k) { var w = name(k); return w + (end(w) ? '이에요' : '예요'); } };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HOMES = api;
+})(this);
+
 // ── bag.js
 // 귀문록 엔진판 — 귀신 개체 · 함께 가는 다섯 · 보관함 150장 · 저장 값 (화면 없음 · node에서도 돈다)
 // 담은 귀신은 하나하나 따로 있음(장수로 묶지 않음). 개체 = { n 번호(담은 차례), g 종류, lv 레벨, xp 이 레벨에서 모은 경험(싸우지 않는 귀신은 lv · xp 없음), hp 지금 혼, star 1이면 재료로 안 씀, e2 물려받은 오행 재주의 속성(없으면 제 속성), am 붙인 부적, w 1이면 안 굳음, at 담은 곳, shot 담은 순간(다시 그릴 값) }
@@ -1844,7 +1864,7 @@ var GW = (function () {
     var mo = o.money && typeof o.money === 'object' ? o.money : { coin: o.coins }; D.MONEY.forEach(function (c) { s.money[c.id] = num(mo[c.id], 0, c.max, 0); });
     GIFTS.forEach(function (k) { if (it[k]) s.items[k] = 1; });
     D.SAVE2.flags.forEach(function (k) { if (fl[k] === true) s.flags[k] = true; }); Object.keys(D.SAVE2.nums).forEach(function (k) { var v = num(fl[k], 0, D.SAVE2.nums[k], 0); if (v) s.flags[k] = v; }); D.SAVE2.gifts.forEach(function (k) { if (it[k]) s.items[k] = 1; });   // 2장
-    s.area = zone(o.area);
+    s.area = zone(o.area); (root.HOMES || require('./home.js')).read(o, s);   // 이름과 고장(둘 다 멀쩡할 때만)
     var L0 = oldLv(s.flags); if (o.v === 2) fromV2(s, o); else readMons(s, o, L0);
     if (o.v < 7) { var rose = 0; s.mons.forEach(function (e) { if (!canFight(e.g) || e.lv >= L0) return; var m = max(e); e.lv = L0; e.xp = 0; e.hp = scale(e.hp, m, max(e)); rose = 1; }); if (s.flags.opening) s.grew = rose ? 2 : 1; }   // 옛 저장: 이야기가 나아간 만큼의 바닥 레벨까지 올림. 더 높으면 그대로(한 번만 - 다시 저장하면 판 7). grew: "밤안개가 내렸어요" 카드를 아직 못 봄(2면 자란 귀신이 있음)
     else if (o.grew === 1 || o.grew === 2) s.grew = o.grew;
@@ -4608,7 +4628,7 @@ var WORLD = (function () {
   // 그림을 못 받아 못 들어감: 문 앞에 그대로 서서 까닭을 말함(pack.js)
   W.stay = function (t) { var h = W.hero, p = nearest({ x: h.x, y: h.y, dir: h.dir }) || { x: h.fx, y: h.fy, dir: h.dir }; moveAt = null; stop(); W.joyStop(); placeHero(p, p); graceT = W.mapT + 1.5; map().fade(true); map().sync(); ui().refresh(); ui().talk('나', t, '상반신_주인공', null, 'right'); };
   W.reset = function () { amuNew = []; W.eyes = null; lurk = null; aside = ''; W.won = null; W.fightOn = false; W.cam = null; W.view = false; memo.k = ''; goAt = 0; moveAt = null; note = null; stop(); W.joy = null; times = {}; thinkAt = -99; };
-  W.newGame = function () { W.enter(BAG.fresh()); GW.save(); GW.sc('Opening').open(function () { S.flags.opening = true; save(); yardPractice(); }); };
+  W.newGame = function (s) { W.enter(s || BAG.fresh()); GW.save(); GW.sc('Opening').open(function () { S.flags.opening = true; save(); yardPractice(); }); };
   function yardPractice() {
     W.fightOn = true; away(true);
     GW.sc('Fight').open({ practice: true, film: S.film, onEnd: function () {
@@ -5234,7 +5254,7 @@ class BootScene extends Phaser.Scene {
     if (!this.warm) return; const k = this.warm++, N = GW.TEX_AT_ONCE, W = GW.W, H = GW.H, names = Object.keys(SPRITES), add = this.add; UI.clear(this);
     if (k <= N) for (let i = 0; i < k; i++) add.image(4 + i * 8, 8, names[i]).setDisplaySize(6, 6); else if (k === N + 1) { add.tileSprite(0, 0, 16, 16, names[0]); add.graphics().fillStyle(0xffffee, 1).fillRect(0, 20, 4, 4); } else if (k === N + 2) { const im = add.image(20, 20, names[0]).setDisplaySize(16, 16); im.enableFilters(); if (im.filters) im.filters.internal.addColorMatrix().colorMatrix.saturate(-0.5); }
     add.rectangle(0, 0, W, H, 0x07080d).setOrigin(0, 0); UI.text(this, null, W / 2, H * 0.46, '사진첩을 펴는 중…', { s: 14, f: 'l', c: '#8e8468', a: 'center' }); if (k <= N + 2) return; this.warm = 0; UI.clear(this); this.time.delayedCall(1, () => {
-      ['Map', 'Fight', 'Camera', 'Ui', 'Lid', 'Book', 'Card', 'Photo', 'Opening', 'Guide', 'Todo', 'Grow', 'Show', 'Shop', 'Settings', 'Title'].forEach(k => { this.game.scene.start(k); this.game.scene.sleep(k); });
+      ['Map', 'Fight', 'Camera', 'Ui', 'Lid', 'Book', 'Card', 'Photo', 'Opening', 'Guide', 'Todo', 'Grow', 'Show', 'Shop', 'Settings', 'Who', 'Title'].forEach(k => { this.game.scene.start(k); this.game.scene.sleep(k); });
       this.game.scene.stop('Boot'); GW.ready = true; GW.sc('Title').open();
     });
   }
@@ -5253,13 +5273,14 @@ class TitleScene extends Phaser.Scene {
     let y = H - H * 0.022; const msg = GW.saveNote() ? GW.saveNote() + (L.blocked ? '. 설정의 저장 옮기기로 글을 복사해 두세요.' : '') : L.newer ? '더 새로운 판의 저장이 있어요. 새로 시작하면 그 저장이 바뀌어요.' : L.from === 'prev' ? '마지막 저장이 망가져서 바로 앞 저장으로 되살렸어요.' : L.old ? '아주 예전 판의 저장이라 이어 할 수 없어요. 새로 시작해 주세요.' : L.bad ? '저장을 읽지 못했어요. 새로 시작해 주세요.' : '';
     if (msg) { const n = UI.wrap(msg, 's', 13, 280).length; y -= n * 19.5; UI.text(this, r, W / 2 - 140, y, msg, { s: 13, lh: 1.5, w: 280, a: 'center', c: C.cream, sh: 1 }); y -= 10; }
     if (two) {
-      const w = Math.min(260, W * 0.8), x = (W - w) / 2; y -= 50; UI.btn(this, r, 'new', x, y, w, 50, 'act', this.sure ? '한 번 더 누르면 새로 시작' : '새로 시작', () => { if (!this.sure) { this.sure = true; this.relayout(); return; } this.go(() => WORLD.newGame()); }); y -= 60;
-      if (has) { UI.btn(this, r, 'cont', x, y, w, 50, 'main', '이어하기', () => this.go(() => { WORLD.enter(L.s); WORLD.save(); })); y -= 10; } else y += 50;
+      const w = Math.min(260, W * 0.8), x = (W - w) / 2; y -= 50; UI.btn(this, r, 'new', x, y, w, 50, 'act', this.sure ? '한 번 더 누르면 새로 시작' : '새로 시작', () => { if (!this.sure) { this.sure = true; this.relayout(); return; } this.begin(); }); y -= 60;
+      if (has) { UI.btn(this, r, 'cont', x, y, w, 50, 'main', '이어하기', () => this.go(() => WHO.need(L.s, s => { WORLD.enter(s); WORLD.save(); }))); y -= 10; } else y += 50;
     } else {
       const m = UI.met('s', 16); y -= m.a + m.d + 7; const lab = '화면을 눌러 시작 (소리가 켜져요)', lw = UI.measure(lab, 's', 16) + 32; UI.box(this, r, (W - lw) / 2, y - 8, lw, m.a + m.d + 16, { r: 12, fill: 'rgba(8,10,20,.72)' }); const t = UI.text(this, r, W / 2, y, lab, { s: 16, c: C.cream, a: 'center', sh: 1 }); this.tweens.add({ targets: t, alpha: 0.72, duration: 1000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); y -= 8;
-      UI.zone(this, r, 'start', 0, 0, W, H, () => this.go(() => WORLD.newGame()));
+      UI.zone(this, r, 'start', 0, 0, W, H, () => this.begin());
     }
   }
+  begin() { const L = this.saved; this.go(() => WHO.need(WHO.take(BAG.fresh(), L.s), s => WORLD.newGame(s))); }
   go(fn) { Snd.init(); UI.clear(this); GW.closeScene(this); fn(); }
 }
 // 화면을 꽉 채운 그림(폰은 넘치는 쪽을 자름). 넓은 화면은 폭 w까지만, 옆 자리는 흐린 같은 그림
@@ -5329,6 +5350,228 @@ class OpeningScene extends Phaser.Scene {
   }
   finish() { if (!this.isOpen) return; Snd.rain(false); UI.clear(this); GW.closeScene(this); GW.busy = false; this.done(); }
   update(t, dt) { if (this.isOpen && this.rainT) this.rainT.tilePositionY -= 150 * dt / 1000; }
+}
+
+// ── map17.js
+// 귀문록 엔진판 — 사는 곳 고르기의 점 지도(tools/prep_map17.js가 만듦, 고치지 말 것). 글자: 0 바다 · 1~9 a~h = home.js의 차례. 자료: Natural Earth(공공 영역). 울릉도 · 독도 · 백령도는 가까이 당겨 그림
+var MAP17 = { w: 107, h: 137, rows: [
+  '00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '00000000000000000000000000000000000000000000000000000000000aaa000000000000000000000000000000000000000000000',
+  '00000000000000000000000000000000000000000000000000000000000aaa000000000000000000000000000000000000000000000',
+  '00000000000000000000000000000000000000000000000000000000000aaaa00000000000000000000000000000000000000000000',
+  '00000000000000000000000000000000000000000000000000000000000aaaa00000000000000000000000000000000000000000000',
+  '00000000000000000000000000000000000000000000000000000000000aaaaa0000000000000000000000000000000000000000000',
+  '0000000000000000000000000000000000000000000000000000000000aaaaaa0000000000000000000000000000000000000000000',
+  '00000000000000000000000000000000000000000000000000000000aaaaaaaaa000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000aaaaaaa0aaaaaaaaaaaaaaaaaaaaa000000000000000000000000000000000000000000',
+  '0000000000000000000000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa00000000000000000000000000000000000000000',
+  '000000000000000000000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa00000000000000000000000000000000000000000',
+  '0000000000000000000000000000000099aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa00000000000000000000000000000000000000000',
+  '00000000000000000000000000000000999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0000000000000000000000000000000000000000',
+  '000000000000000000000000000000099999a999aaaaaaaaaaaaaaaaaaaaaaaaaaa0000000000000000000000000000000000000000',
+  '000000000000000000000000000000999999999999aaaaaaaaaaaaaaaaaaaaaaaaaa000000000000000000000000000000000000000',
+  '0000000000000000000000000000099999999999999aaaaaaaaaaaaaaaaaaaaaaaaaa00000000000000000000000000000000000000',
+  '0440000000000000000000000000099999999999999aaaaaaaaaaaaaaaaaaaaaaaaaa00000000000000000000000000000000000000',
+  '040000000000000000000000000999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaa0000000000000000000000000000000000000',
+  '0000000000000000000000000009999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaa000000000000000000000000000000000000',
+  '0000000000000000000000000009999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaa00000000000000000000000000000000000',
+  '004000000000000000000400000999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaa00000000000000000000000000000000000',
+  '00000000000000000044044000099999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaa0000000000000000000000000000000000',
+  '00000000000000000004044499999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000000000000000000000000000000000',
+  '00000000000000000004044499999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa00000000000000000000000000000000',
+  '000000400000000000004444999099999911999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa00000000000000000000000000000000',
+  '00000000000000000000044499999999911199999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0000000000000000000000000000000',
+  '0000000000000000000000000999999911119999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000000000000000000000000000000',
+  '0000000000000000000000000444991111111999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaa00000000000000000000f000000000',
+  '00000000000000000000000444444911111119999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaa000000000000000000fff000000000',
+  '0000000000000000000004440444499111119999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaa000000000000000000f0000000000',
+  '0000000000000000000000000044499999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0000000000000000000000000000',
+  '0000000000000000000000000044999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0000000000000000000000000000',
+  '000000000000000000000000000999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000000000000000000000000000',
+  '000000000000000000000000000099999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000000000000000000000000000',
+  '00000000000000040000004044090999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa00000000000000000000000ff0',
+  '00000000000000040000000040099999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa00000000000000000000000000',
+  '0000000000000000000000000009999999999999999999aaaaaabbaabbbbaaaaaaaaaaaaaaaaaaaaa00000000000000000000000000',
+  '0000000000000000000000000009099999999999999999abbbaabbbbbbbbaaaaaaaaaaaaaaaaaaaaaa0000000000000000000000000',
+  '000000000000000000000000000099999999999999999bbbbbbbbbbbbbbbbbaaaaaaaaaaaaaaaaaaaa0000000000000000000000000',
+  '000000000000000000000000000099999999999999999bbbbbbbbbbbbbbbbbbbbaaaaffaaaaaaaaaaaa000000000000000000000000',
+  '000000000000000000000000c0000009999999999999bbbbbbbbbbbbbbbbbbbbbbbaaffffffffaaaaa0000000000000000000000000',
+  '00000000000000000000cc00cc0cc0999999999999bbbbbbbbbbbbbbbbbbbbbbbfffffffffffaaaaaaa000000000000000000000000',
+  '000000000000000000000cc0ccccc009999999999bbbbbbbbbbbbbbbbbbbbbbbffffffffffffaaaaaaa000000000000000000000000',
+  '0000000000000000000c0ccccccccc00c99cc999bbbbbbbbbbbbbbbbbbbbbbbfffffffffffffaaaaaaa000000000000000000000000',
+  '00000000000000000ccc0ccccccccc0ccccccccbbbbbbbbbbbbbbbbbbbbbbbfffffffffffffffaaaaaa000000000000000000000000',
+  '00000000000000000cc0cccccccccc0cccccccccbbbbbbbbbbbbbbbbbbfbbbbffffffffffffffffaaaa000000000000000000000000',
+  '0000000000000000ccccccccccccccccccccccccbbbbbbbbbbbbbbbbfbffbbffffffffffffffffffaaaa00000000000000000000000',
+  '0000000000000000ccccccccccccccccccccccccbbbbbbbbbbbbbbffffffffffffffffffffffffffaaaa00000000000000000000000',
+  '00000000000000000c0c0c0ccccccccccccccccbbbbbbbbbbbbbbbbfffffffffffffffffffffffffaaa000000000000000000000000',
+  '0000000000000000000c0c0cccccccccccc888cbbbbbbbbbbbbbffffffffffffffffffffffffffffaaa000000000000000000000000',
+  '0000000000000000000c0c00ccccccccccc888bbbbbbbbbbbbbfffffffffffffffffffffffffffffaaa000000000000000000000000',
+  '00000000000000000000c00cccccccccccc888bbbbbbbbbbbbfffffffffffffffffffffffffffffffff000000000000000000000000',
+  '00000000000000000000c00cccccccccccc888888bbbbbbbbbfffffffffffffffffffffffffffffffff000000000000000000000000',
+  '00000000000000000000c00cccccccccccc888888bbbbbbbbbbffffffffffffffffffffffffffffffff000000000000000000000000',
+  '00000000000000000000cc0cccccccccccc888666bbbbbbbbbbffffffffffffffffffffffffffffffff000000000000000000000000',
+  '000000000000000000000c00ccccccccccccccc6666bbbbbbbbffffffffffffffffffffffffffffffff000000000000000000000000',
+  '000000000000000000000000ccccccccccccccc6666cbbbbbbbffffffffffffffffffffffffffffffff000000000000000000000000',
+  '000000000000000000000000ccccccccccccccc6666cbbbbbbbfffffffffffffff3fffffffffffffff0000000000000000000000000',
+  '0000000000000000000000000cccccccccccccc6666bbbbbbbbfffffffffffff333333ffffffffffff0000000000000000000000000',
+  '000000000000000000000000cccccccccccccccc6ccbbbbbbbfffffffffffff3333333ffffffffffff0000000000000000000000000',
+  '000000000000000000000000cccccccccccccccccccbbbbbbbbbbbffffffff33333333ffffffffffff0000000000000000000000000',
+  '000000000000000000000000cccccccccccccccccccccbbbbbbbbbfffffffff3333333ffffffffffff0000000000000000000000000',
+  '000000000000000000000000cccccccccccccccccccccbbbbbbbbffffffffff3333333ffffffffffff0000000000000000000000000',
+  '00000000000000000000000000ccccccdddccccdcccccbbbbbbbbffffffffff3333333fffffffffffff000000000000000000000000',
+  '00000000000000000000000000ccccdddddddddddcccccbbbbbbbffffffffff333333fffffffffffff000f000000000000000000000',
+  '000000000000000000000000000ccdddddddddddddccccdbbbbbffffffffffff33333fffffffffffff00ff000000000000000000000',
+  '00000000000000000000000000ddddddddddddddddddddddbdddffffffffffff33333fffffffffffffffff000000000000000000000',
+  '0000000000000000000000000dddddddddddddddddddddddddddfffffffffffff3333ffffffffffffffff0000000000000000000000',
+  '00000000000000000000000000ddd0ddddddddddddddddddddddffffffffffff33333ffffffffffffffff0000000000000000000000',
+  '0000000000000000000000000000dddddddddddddddddddddddgffffffffffff33333ffffffffffffffff0000000000000000000000',
+  '0000000000000000000000000000ddddddddddddddddddddddggggffffffffff3333ffffffffffffffff00000000000000000000000',
+  '00000000000000000000000000dddddddddddddddddddddddggggggggfffffffffffffffffffffffffff00000000000000000000000',
+  '00000000000000000000000000ddddddddddddddddddddddgggggggggfffffffffffffffffffffffffff00000000000000000000000',
+  '000000000000000000000000ddddddddddddddddddddddddggggggggggffffffffffffffffffffffffff00000000000000000000000',
+  '00000000000000000000000ddddddddddddddddddddddddgggggggggggffffffffffffffffff777ffff000000000000000000000000',
+  '00000000000000000000000ddddddddddddddddddddddddgggggggggggffffffgffffffffff7777ff7f000000000000000000000000',
+  '000000000000000000d0000d000ddddddddddddddddddddggggggggggggggggggfffffffgf777777777000000000000000000000000',
+  '000000000000000000000000ddddddddddddddddddddddgggggggggggggggggggggggfgggg777777777000000000000000000000000',
+  '00000000000000000000000ddddddddddddddddddddddddggggggggggggggggggggggggggg777777777000000000000000000000000',
+  '0000000000000000000000dddddddddddddddddddddddddggggggggggggggggggggggggggggg7777770000000000000000000000000',
+  '0000000000000000000000dddddddeeeddeddddddddddddggggggggggggggggggggggggggggg7777700000000000000000000000000',
+  '0000000000000000000000deeddddeeeeeeddddddddddddggggggggggggggggggggggggggggggg77700000000000000000000000000',
+  '000000000000000000000eeeedddeeeeeeeedddddddddddggggggggggggggggggggggggggggggg77700000000000000000000000000',
+  '000000000000000000000eeeedeeeeeeeeeeddddddeeedggggggggggggggggggggggggggggggggg0000000000000000000000000000',
+  '00000000000000000000eeeeeeeeeeeeeeeeeeeeeeeeeeggggggggggggggggggggggggggggg2ggg0000000000000000000000000000',
+  '000000000000000000000eeeeeeeee555eeeeeeeeeeeeegggggggggggggggggggggggggggg222gg0000000000000000000000000000',
+  '000000000000000000000eeeeeeeeee55eeeeeeeeeeeeeeggggggggggggggggggggggggggg222200000000000000000000000000000',
+  '000000000000000000000eeeeeeeeeeeeeeeeeeeeeeeeeeggggggggggggggggggg0gggggg2222000000000000000000000000000000',
+  '000000000000000e0e0ee0eeeeeeeeeeeeeeeeeeeeeeeeeegggggggggggggggggg00ggggg2200000000000000000000000000000000',
+  '00000000000000eeee00e0eeeeeeeeeeeeeeeeeeeeeeeeeeggggggggggggggg000g000g002000000000000000000000000000000000',
+  '000000000000000000000eeeeeeeeeeeeeeeeeeeeeeeeeeeeggggg0ggggggggg000000g000000000000000000000000000000000000',
+  '00000000000000000000eeeeeeeeeeeeeeeeeeeeeeeeeeeeeegg000gggggggg0000g000000000000000000000000000000000000000',
+  '000000000000000000e0eeeeeeeeeeeeeeeeeeeeeeeeeeee000g000gggggggg000ggg00000000000000000000000000000000000000',
+  '00000000000000e0000e0eeeeeeeeeeeeeeeeeeeeeeee0e0000g0g00gg00ggg0ggggg00000000000000000000000000000000000000',
+  '00000000000000ee00ee00ee0eeeeeeeeeeeeeeeeeeeee0000gg0gg000000gg0ggggg00000000000000000000000000000000000000',
+  '000000000000000e00000eee00eeeeeeeeeeeeeeee00eeeee0ggg0g000g00gg0g0ggg00000000000000000000000000000000000000',
+  '000000000000e00ee0000000eeeeeeeeeeeeeeeee0000eeee00gggg0000000g00gg0000000000000000000000000000000000000000',
+  '00000000000e000ee00e0eeeeeeeeeeeeeeeee0eee000eeee00g0gg00000000000gg000000000000000000000000000000000000000',
+  '000000000000e000000e0e00eeeeeeeeeeeeee000e000ee00e0000g0000000000000000000000000000000000000000000000000000',
+  '0e0000000000e000000e0ee00eeeeeeeeeee00eeeee00e000e000000000000000000000000000000000000000000000000000000000',
+  '0000000000000000000ee0eeeeeeeeeeee000e0eeeee0000ee00000000g000000000000000000000000000000000000000000000000',
+  '00000000000000e0000eeeeeeeeeeeeeee000eeee0e000000e000000000000000000000000000000000000000000000000000000000',
+  '00000000000000e0000e0e00eeeee0eee000eeeeee000000e0000000000000000000000000000000000000000000000000000000000',
+  '00000000000000000eeee00eeeee00eee000000ee0000000e0000000000000000000000000000000000000000000000000000000000',
+  '0000000000000000eeeee00eeeee0eee0000ee00000e000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000eeeeee00eeee00ee00000ee00000e000000000000000000000000000000000000000000000000000000000000000',
+  '0000000000000000eee0000eeeee0e00000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000eeee0ee000e000000000000000000000000000000000000000000000000000000000000000000000000',
+  '00000000000000e000000000e00ee000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000ee000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000e0e000ee000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000e0e00000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '0000000000e000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000000',
+  '00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '0000000000000000000000000hhhhhh0000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '0000000000000000000000hhhhhhhhhh000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '0000000000000000000hhhhhhhhhhhhh000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000hhhhhhhhhhhhhh000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000hhhhhhhhhhhhh0000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '00000000000000000hhhhhhhhhhhhhh0000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '00000000000000000hhhhhhhhhhhh000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '00000000000000000hhhhhhhhh000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000h0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000'
+] };
+
+// ── sc_who.js
+// 귀문록 엔진판 — 처음 시작: 이름 → 사는 곳(지도 · 이름 17칸) → 꼭 읽어 주세요 → 마지막 확인. 정한 뒤에는 바꾸는 길이 없음(새로 시작해도 이어받음)
+// 처음부터 하는 사람은 오프닝 앞에, 하던 사람은 다음에 켜서 이어하기를 누를 때 한 번. 이름을 쓰는 칸만 HTML(한글 자판은 브라우저만 띄울 수 있음)이고 종이 · 단추는 Phaser
+DATA.HAS.who = true;
+var WHO = {
+  // 이름과 고장이 있으면 바로, 없으면 묻고 나서 fn(s)
+  need: function (s, fn) { if (!DATA.HAS.who || HOMES.has(s)) return fn(s); GW.sc('Who').open(function (name, home) { s.name = name; s.home = home; fn(s); }); },
+  // 새로 시작 · 저장 불러오기: 이미 정한 것이 있으면 이어받음
+  take: function (s, old) { if (!HOMES.has(s) && HOMES.has(old)) { s.name = old.name; s.home = old.home; } return s; }
+};
+class WhoScene extends Phaser.Scene {
+  constructor() { super('Who'); }
+  open(done) { this.done = done; this.step = 1; this.home = ''; this.red = false; this.busy0 = GW.busy; GW.busy = true; this.at = GW.now(); this.wire(); this.el.value = ''; GW.openScene(this); this.relayout(); }
+  hush() { if (this.el) { this.el.blur(); this.el.className = ''; } }
+  // 글 칸: 처음 한 번만 잇는다. 조합 중인 글자(자판이 뜬 채)도 value에 들어 있어 그대로 읽힘
+  wire() {
+    if (this.el) return; const e = this.el = document.getElementById('whoN'), re = () => { if (this.isOpen && this.step === 1) this.relayout(); };
+    e.addEventListener('input', () => { this.red = false; this.hint(); }); e.addEventListener('focus', re); e.addEventListener('blur', re); if (window.visualViewport) window.visualViewport.addEventListener('resize', re);
+    ['keydown', 'keyup', 'keypress'].forEach(k => e.addEventListener(k, q => { q.stopPropagation(); if (k === 'keydown' && q.key === 'Enter' && !q.isComposing) this.named(); }));   // 글쇠가 걷기로 새지 않게
+  }
+  go(k) { if (GW.now() - this.at < 0.2) return; this.step = k; this.at = GW.now(); Snd.paper(); this.relayout(); }
+  named() { if (HOMES.why(this.el.value)) { this.red = true; Snd.bump(); this.hint(); return; } this.name = HOMES.norm(this.el.value); this.el.blur(); this.go(2); }
+  pick(k) { if (this.home === k) return; this.home = k; Snd.slot(); this.relayout(); }
+  finish() { if (GW.now() - this.at < 0.2) return; const d = this.done; UI.clear(this); GW.closeScene(this); GW.busy = this.busy0; Snd.bell(); d(this.name, this.home); }
+  relayout() {
+    this.tweens.killAll(); UI.clear(this); UI.cam(this); const W = GW.W, H = GW.H, r = this.root = UI.group(this), b = this.add.image(W / 2, H / 2, TEX.blurred('장면_제목')).setTint(0x34324c); b.setScale(Math.max((W + 40) / b.width, (H + 40) / b.height)); r.add(b); UI.shield(this, r, 0x0b0a16, 0.55);
+    if (this.step !== 1) this.el.className = ''; this['s' + this.step](r, Math.min(400, W - 24));
+  }
+  // 종이 한 장. 줄을 쌓은 뒤 높이를 알게 되므로 먼저 재고(put의 높이) 그림
+  paper(r, w, h, top) { const x = GW.px((GW.W - w) / 2), y = GW.px(top === undefined ? Math.max(4, (GW.H - h) / 2) : top); UI.box(this, r, x, y, w, h, 'paper'); return [x, y]; }
+  mid(r, x, y, w, t, o) { return UI.text(this, r, x + 14, y, t, Object.assign({ w: w - 28, a: 'center' }, o)).ch; }
+  rule(r, x, y, w) { const g = this.add.graphics(); r.add(g); g.lineStyle(1.5, 0xa8885a, 1); for (let i = x + 18; i < x + w - 18; i += 8) g.lineBetween(i, y, Math.min(i + 5, x + w - 18), y); }
+
+  // ① 이름. 자판이 뜨면 남은 자리(보이는 높이)의 가운데로 올라가고, 좁으면 줄여서 칸과 단추가 늘 보임
+  s1(r, w) {
+    const vv = window.visualViewport, foc = document.activeElement === this.el, seen = Math.min(GW.H, vv ? vv.height * vv.scale : GW.H, foc && matchMedia('(pointer: coarse)').matches ? GW.H * 0.56 : GW.H), low = seen < 310, C = UI.C, h = low ? 214 : 284, [x, y] = this.paper(r, w, h, Math.max(4, (seen - h) / 2));
+    let q = y + (low ? 14 : 24); q += this.mid(r, x, q, w, '이름을 지어 주세요', { s: 21, f: 'b' }) + (low ? 4 : 10); q += this.mid(r, x, q, w, low ? '본명 대신 별명을 써 주세요.' : '귀신들이 부를 이름이에요.\n본명 대신 별명을 써 주세요.', { s: 14, f: 'l', c: C.text, lh: 1.5 }) + (low ? 8 : 14);
+    const fh = low ? 46 : 54, fx = x + 18, fw = w - 36; UI.box(this, r, fx, q, fw, fh, { r: 8, fill: '#fdf6e2', border: '#a8885a', bw: 1.5, dash: 1 }); const e = this.el; e.style.left = fx + 3 + 'px'; e.style.top = q + 3 + 'px'; e.style.width = fw - 6 + 'px'; e.style.height = fh - 6 + 'px'; e.className = 'on'; q += fh + 7;
+    this.hintAt = [x, q, w]; this.hintG = UI.group(this, r); this.hint(); q += 18 + (low ? 7 : 12); UI.btn(this, r, 'who-next', x + 18, q, w - 36, low ? 46 : 50, 'main', '다음', () => this.named(), { s: 17 });
+  }
+  hint() { if (this.step !== 1 || !this.hintG || !this.hintG.scene) return; this.hintG.removeAll(true); const y = HOMES.why(this.el.value), v = this.el.value, now = v && (this.red || !/[ㄱ-ㅎㅏ-ㅣ]|^.$/.test(v)) && y; this.mid(this.hintG, this.hintAt[0], this.hintAt[1], this.hintAt[2], now || (this.red ? '두 글자부터예요' : '2~8글자'), { s: 13, c: now || this.red ? '#9a2a20' : UI.C.dim }); }
+
+  // ② 사는 곳: 위의 지도와 아래의 이름은 같은 것을 켬
+  s2(r, w) {
+    const C = UI.C, H = GW.H, cols = w > 380 ? 4 : 4, gx = 6, ch = 44, gy = 5, cw = (w - 32 - gx * (cols - 1)) / cols, grid = ch * 5 + gy * 4, M = MAP17, d = GW.dpr, room = H - 8 - (14 + 28 + 6 + 20 + 8) - (8 + grid + 16), k = Math.max(1, Math.floor(Math.min(room - 12, 300) * d / M.h)), mw = M.w * k / d, mh = M.h * k / d, bh = mh + 12, h = 14 + 28 + 6 + 20 + 8 + bh + 8 + grid + 16, [x, y] = this.paper(r, w, h);
+    let q = y + 14; this.mid(r, x, q, w, '어디에 사나요?', { s: 21, f: 'b' }); q += 34; this.mid(r, x, q, w, '지금 사는 곳을 골라 주세요.', { s: 14, f: 'l', c: C.text }); q += 28; UI.btn(this, r, 'who-name', x + 10, y + 10, 62, 44, 'small', '‹ 이름', () => this.go(1), { s: 13, f: 's' });
+    UI.box(this, r, x + 16, q, w - 32, bh, { r: 8, fill: '#fdf6e2', border: '#a8885a', bw: 1.5, dash: 1 }); const mx = GW.px(x + (w - mw) / 2), my = GW.px(q + 6), im = this.add.image(mx, my, this.art(k)).setOrigin(0, 0).setScale(1 / d); r.add(im); UI.zone(this, r, 'who-map', x + 16, q, w - 32, bh, p => { const c = this.at_((p.x / d - mx) * d / k, (p.y / d - my) * d / k); if (c) this.pick(c); });
+    if (this.home) { const L = this.spot(this.home), t = HOMES.name(this.home), tw = UI.measure(t, 'b', 13) + 14, tx = GW.clamp(mx + L[0] * k / d - tw / 2, x + 20, x + w - 20 - tw), ty = GW.clamp(my + L[1] * k / d - 30, q + 3, q + bh - 27); UI.box(this, r, tx, ty, tw, 24, { r: 6, fill: '#241a2e' }); UI.text(this, r, tx + 7, ty + 2, t, { s: 13, f: 'b', c: C.gold }); } q += bh + 8;
+    HOMES.KEYS.forEach((key, i) => { const cx = x + 16 + i % cols * (cw + gx), cy = q + Math.floor(i / cols) * (ch + gy), on = this.home === key; UI.box(this, r, cx, cy, cw, ch, on ? { r: 6, fill: '#e6b64e', border: '#8c2f14', bw: 2 } : 'slot'); const t = UI.text(this, r, cx, cy, HOMES.NAMES[i], { s: 15, f: 'b', w: cw, a: 'center' }); t.y = GW.px(t.y + (ch - t.ch) / 2); UI.zone(this, r, 'home-' + key, cx, cy, cw, ch, () => this.pick(key)); });
+    const nx = x + 16 + (cw + gx); UI.btn(this, r, 'who-next', nx, q + 4 * (ch + gy), w - 32 - (cw + gx), ch, 'main', this.home ? '여기에 살아요' : '사는 곳을 골라 주세요', () => this.go(3), { s: this.home ? 16 : 13.5, off: !this.home });
+  }
+  // 누른 칸: 넓은 도 안의 작은 도시는 세 칸 반 옆까지 먼저 받아 주고, 바다를 누르면 네 칸 안의 가장 가까운 땅
+  at_(x, y) {
+    const M = MAP17, A = '123456789abcdefgh', g = (a, b) => A.indexOf((M.rows[b] || '')[a] || '0'), X = Math.floor(x), Y = Math.floor(y), me = g(X, Y); if (me >= 0 && me < 8) return HOMES.KEYS[me]; let best = -1, far = 99;
+    for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) { const k = g(X + a, Y + b), z = Math.hypot(a, b); if (k >= 0 && (me < 0 ? z <= 4.3 : k < 8 && z <= 3.7) && z < far) { far = z; best = k; } } return best >= 0 ? HOMES.KEYS[best] : me >= 0 ? HOMES.KEYS[me] : '';
+  }
+  spot(key) { const c = '123456789abcdefgh'[HOMES.KEYS.indexOf(key)]; let n = 0, sx = 0, top = 999, bot = 0; MAP17.rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === c) { n++; sx += x + 0.5; top = Math.min(top, y); bot = Math.max(bot, y); } }); return [sx / n, n > 250 ? (top + bot) / 2 + 6 : top]; }
+  // 지도 그림: 한 칸 = 기기 점 k개. 옅은 땅 · 고장 사이의 갈색 점선 · 바닷가의 짙은 금. 고른 곳만 금빛
+  art(k) {
+    const key = 'who:map', M = MAP17, A = '123456789abcdefgh', on = this.home ? A[HOMES.KEYS.indexOf(this.home)] : '-', T = GW.game.textures; if (T.exists(key)) T.remove(key); const c = document.createElement('canvas'); c.width = M.w * k; c.height = M.h * k; const g = c.getContext('2d'), at = (x, y) => (M.rows[y] || '')[x] || '0', t = Math.max(1, Math.round(k / 4));
+    M.rows.forEach((r, y) => { for (let x = 0; x < M.w; x++) { const q = r[x]; if (q === '0') continue; g.fillStyle = q === on ? '#e6a93a' : (x + y) % 2 ? '#dcc79c' : '#d8c296'; g.fillRect(x * k, y * k, k, k); } });
+    M.rows.forEach((r, y) => { for (let x = 0; x < M.w; x++) { const q = r[x]; if (q === '0') continue; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(v => { const o = at(x + v[0], y + v[1]); if (o === q) return; const sea = o === '0', me = q === on, z = me ? t + 1 : sea ? t + 1 : t; if (!me && !sea && (v[0] + v[1] < 0 || o === on || (x + y) % 3 > 1)) return; g.fillStyle = me ? '#8c2f14' : sea ? '#7a5a34' : '#8f6e42'; g.fillRect(v[0] > 0 ? (x + 1) * k - z : x * k, v[1] > 0 ? (y + 1) * k - z : y * k, v[0] ? z : k, v[1] ? z : k); }); } });
+    T.addCanvas(key, c); return key;
+  }
+
+  // ③ 꼭 읽어 주세요
+  s3(r, w) {
+    const C = UI.C, h = 372, [x, y] = this.paper(r, w, h); let q = y + 22; q += this.mid(r, x, q, w, '꼭 읽어 주세요', { s: 14, f: 'b', c: '#9a2a20' }) + 8; q += this.mid(r, x, q, w, '고른 곳은 바꿀 수 없어요', { s: UI.fit('고른 곳은 바꿀 수 없어요', 'b', 21, w - 32, 17), f: 'b' }) + 12; this.rule(r, x, q, w); q += 14;
+    q += this.mid(r, x, q, w, '나중에 전국 대항전이 열려요.\n그때 이 이름으로 우리 고장을\n대표해 겨루게 돼요.', { s: 14, f: 'l', c: C.text, lh: 1.55 }) + 12; q += this.mid(r, x, q, w, '순위에 오르면 이런 칭호가 붙어요.', { s: 14, f: 'l', c: C.text }) + 9;
+    const a = '[' + HOMES.name(this.home) + ' 대표] ', s = UI.fit(a + this.name, 'b', 18, w - 64, 13), aw = UI.measure(a, 'b', s), tw = aw + UI.measure(this.name, 'b', s), bx = x + (w - tw) / 2; UI.box(this, r, bx - 16, q, tw + 32, 44, { r: 8, fill: '#241a2e' }); const m = UI.met('b', s), ty = q + (44 - m.a - m.d) / 2; UI.text(this, r, bx, ty, a.trim(), { s: s, f: 'b', c: C.gold }); UI.text(this, r, bx + aw, ty, this.name, { s: s, f: 'b', c: C.cream }); q += 44 + 11;
+    this.mid(r, x, q, w, '실제로 사는 곳을 골라 주세요.', { s: 14, f: 'l', c: C.text }); this.two(r, x, y + h - 68, w, '다시 고르기', () => this.go(2), '읽었어요', () => this.go(4));
+  }
+  // ④ 마지막 확인
+  s4(r, w) {
+    const C = UI.C, h = 264, [x, y] = this.paper(r, w, h), t = HOMES.iga(this.home) + ' 맞나요?'; let q = y + 24; q += this.mid(r, x, q, w, '마지막으로 확인할게요', { s: 14, f: 'b', c: '#9a2a20' }) + 8; q += this.mid(r, x, q, w, t, { s: 21, f: 'b' }) + 14; this.rule(r, x, q, w); q += 18;
+    q += this.mid(r, x, q, w, '한 번 정하면', { s: 14, f: 'l', c: C.text, lh: 1.55 }); this.mid(r, x, q, w, '다시는 바꿀 수 없어요.', { s: 14, f: 'l', c: '#9a2a20', lh: 1.55 }); this.two(r, x, y + h - 70, w, '아니요', () => this.go(2), '네, ' + HOMES.yeyo(this.home), () => this.finish());
+  }
+  two(r, x, y, w, a, fa, b, fb) { const bw = (w - 36 - 10) / 2; UI.btn(this, r, 'who-no', x + 18, y, bw, 50, 'act', a, fa, { s: 16 }); UI.btn(this, r, 'who-yes', x + 28 + bw, y, bw, 50, 'main', b, fb, { s: UI.fit(b, 'b', 16, bw - 12, 12) }); }
 }
 
 // ── todo.js
@@ -7137,7 +7380,8 @@ class BookScene extends Phaser.Scene {
     if (this.tab === 'dex') {   // 물건: 그림 + 이름 + 한 줄. 누르면 그 자리에서 효과 · 얻는 곳 · 쓰는 곳이 펼쳐짐
       DATA.CATS.forEach(c => { const list = DATA.CARRY.filter(k => DATA.ITEMS[k].cat === c && this.has(k)); if (!list.length) return; const hid = c === '장신구' ? DATA.CARRY.filter(k => DATA.ITEMS[k].amu && !this.has(k)).length : 0; para(c, { f: 'b', s: 15 }); list.forEach(k => { const I = DATA.ITEMS[k], y0 = y, on = this.item === k, z = TEX.size(I.icon), q = Math.min(40 / z[0], 40 / z[1]), bx = UI.group(sc, holder); UI.pic(sc, bx, I.icon, 10 + (40 - z[0] * q) / 2, y0 + 8 + (40 - z[1] * q) / 2, z[0] * q); UI.text(sc, bx, 62, y0 + 10, I.name, { s: 15, f: 'b' }); const ot = UI.text(sc, bx, 62, y0 + 31, I.one, { s: 12.5, c: C.dim, w: bw - 70, lh: 1.25 }), dh = (ot.lines - 1) * 16; let h = 56 + dh; if (on) { let yy = y0 + 58 + dh; if (I.amu) { const A = DATA.AMU[I.amu], pw = 60; UI.pic(sc, bx, I.icon, bw / 2 - pw - 8, yy + 4, pw); [...A.han].forEach((c, i) => UI.text(sc, bx, bw / 2 + 38, yy + 8 + i * 38, c, { s: 33, a: 'center', c: '#9a2a20', lh: 1 })); yy += pw * 2 + 14; } [['효과', I.fx], ['얻는 곳', I.get], ['쓰는 곳', I.use]].forEach(v => { yy += UI.rich(sc, bx, 12, yy, bw - 24, [{ t: v[0] + '  ', s: 13, f: 'l', c: C.acc }, { t: v[1], s: 13, f: 'l', c: C.text }], { lh: 20 }).h + 4; }); h = yy - y0 + 6; } UI.box(sc, bx, 0, y0, bw, h, 'row'); UI.zone(sc, bx, 'it-' + k, 0, y0, bw, h, () => { this.item = on ? null : k; Snd.paper(); this.relayout(true); }, opt); y += h + 6; }); if (hid) { const n = 8, sw = Math.min(40, (bw - 20) / n), rows = Math.ceil(hid / n); UI.box(sc, holder, 0, y, bw, 12 + rows * 28, 'row'); for (let i = 0; i < hid; i++) UI.text(sc, holder, 10 + sw * (i % n + 0.5), y + 9 + Math.floor(i / n) * 28, '?', { s: 16, f: 'b', a: 'center', c: '#96794c' }); y += 18 + rows * 28; } y += 4; }); return y;
     }
-    // 쪽지: 할 일 장 · 옛 사진 · 할머니의 쪽지 · 길 여는 법
+    // 쪽지: 이름과 고장(작게) · 할 일 장 · 옛 사진 · 할머니의 쪽지 · 길 여는 법
+    if (HOMES.has(s)) { const a = s.name + '  ', b = HOMES.name(s.home), wa = UI.measure(a, 'b', 15), x = (bw - wa - UI.measure(b, 's', 13)) / 2; UI.text(sc, holder, x, y, a.trim(), { s: 15, f: 'b' }); UI.text(sc, holder, x + wa, y + 2, b, { s: 13, c: C.dim }); y += 28; }
     { const y0 = y, L = DATA.steps(s), bx = UI.group(sc, holder); let yy = y0 + 11; yy += UI.text(sc, bx, 14, yy, L.title || '할 일 · 1장', { s: 17, f: 'b' }).ch + 8; L.forEach(q => { const g = sc.add.graphics(), cy = yy + 11; bx.add(g); if (q.done) { g.lineStyle(3, 0x557a4c, 1).beginPath(); g.moveTo(16, cy); g.lineTo(21, cy + 5); g.lineTo(29, cy - 6); g.strokePath(); } else if (q.now) g.fillStyle(0x8c4a1c, 1).fillCircle(22, cy, 5); else g.lineStyle(1.5, 0xa8885a, 1).strokeCircle(22, cy, 5); yy += UI.text(sc, bx, 38, yy, q.t, { s: 15, f: q.now ? 'b' : 'l', lh: 22 / 15, w: bw - 50, c: q.now ? C.acc : q.done ? C.dim : C.text }).ch + 5; }); if (DATA.stage(s) === 'end') yy += UI.text(sc, bx, 14, yy + 2, T.band.end, { s: 15, f: 'b', c: C.acc, w: bw - 28, lh: 1.4 }).ch + 6; UI.box(sc, bx, 0, y0, bw, yy - y0 + 7, 'todo'); y = yy + 7 + gap; }
     const cols = bw >= 520 ? 5 : 3, pw = (bw - (cols - 1) * 8) / cols, ph = pw + 20, backs = { 옛사진1: T.old1back, 새사진1: T.new1back, 새사진2: T.new2back, 새사진3: T.new3back, 새사진4: T.new4back, 옛사진5: T.old5back, 새사진5: T.new5back, 옛사진6: T.old6back, 새사진6: T.new6back, 새사진7: T.new7back, 옛사진8: DATA.back8(), 새사진9: T.new9back, 새사진10: T.new10back, 새사진8: T.new8back, 새사진11: T.new11back, 새사진12: T.new12back, 새사진13: T.new13back, 새사진14: T.new14back, 새사진15: T.new15back }, pic = k => k === '사진조각' ? CH2.torn() : k, list = ['옛사진1', '새사진1', '옛사진2', '새사진2', '옛사진3', '새사진3', '옛사진4', '새사진4', '사진조각', '옛사진5', '새사진5', '옛사진6', '새사진6', '옛사진7', '새사진7', '옛사진8', '옛사진9', '새사진9', '옛사진10', '새사진10', '새사진8', '옛사진11', '새사진11', '옛사진12', '새사진12', '옛사진13', '새사진13', '옛사진14', '새사진14', '옛사진15', '새사진15'].filter(k => this.has(k)), y1 = y; list.forEach((k, i) => { const px = i % cols * (pw + 8), y = y1 + Math.floor(i / cols) * (ph + 8); UI.box(sc, holder, px, y, pw, ph, 'row'); UI.pic(sc, holder, pic(k), px + 7, y + 7, pw - 14); UI.text(sc, holder, px + pw / 2, y + pw - 3, DATA.ITEMS[k].name, { s: 11.5, c: C.dim, a: 'center', maxW: pw }); UI.zone(sc, holder, 'ph-' + k, px, y, pw, ph, () => { const back = backs[k]; this.wipe(); GW.closeScene(this); GW.sc('Photo').open(pic(k), back, DATA.ITEMS[k].name, () => { GW.busy = true; this.at = GW.now(); GW.openScene(this); this.relayout(); }); }, opt); }); y += Math.ceil(list.length / cols) * (ph + 8) - 8 + gap;
     { const w = Math.min(bw, 340), h = w * 250 / 188, x = (bw - w) / 2, tx = x + w * 0.18, tw = w * 0.6; UI.pic(sc, holder, '장면_쪽지종이', x, y, w, h); let yy = y + w * 0.38; yy += UI.text(sc, holder, tx, yy, '할머니의 쪽지', { s: 14, f: 'b', c: '#7a3b1e', lh: 1.6 }).ch + 4; [T.note1, T.note2].forEach(n => { yy += UI.text(sc, holder, tx, yy, n, { s: 15, f: 'L', lh: 1.5, w: tw }).ch + 8; }); y += h + gap; }
@@ -7734,7 +7978,7 @@ var PACK = (function () {
       type: Phaser.WEBGL, maxTextures: GW.TEX_AT_ONCE, parent: 'game', backgroundColor: '#07080d', pixelArt: true, banner: false, disableContextMenu: true, autoFocus: false,
       loader: { imageLoadType: 'HTMLImageElement' }, input: { activePointers: 3 },
       scale: { mode: Phaser.Scale.NONE, width: Math.round(GW.W * GW.dpr), height: Math.round(GW.H * GW.dpr), zoom: 1 / GW.dpr },
-      scene: [BootScene, TitleScene, MapScene, FightScene, CameraScene, UiScene, LidScene, BookScene, CardScene, PhotoScene, OpeningScene, GuideScene, TodoScene, GrowScene, ShowScene, ShopScene, SettingsScene]
+      scene: [BootScene, TitleScene, MapScene, FightScene, CameraScene, UiScene, LidScene, BookScene, CardScene, PhotoScene, OpeningScene, GuideScene, TodoScene, GrowScene, ShowScene, ShopScene, SettingsScene, WhoScene]
     });
     Music.watch(GW.game); PACK.start();
   } catch (e) { GW.err(e); document.getElementById('nogl').style.display = 'flex'; } });   // WebGL이 없는 기기: 그림판을 못 켜니 HTML 글로 알림
