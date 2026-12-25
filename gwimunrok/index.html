@@ -6796,7 +6796,7 @@ class FightScene extends StageScene {
   unit(k) { return k === 'us' ? this.st.us[this.slotNow()] : this.st.foe; }
   art(k) { const u = this.unit(k); const z = TEX.size(k === 'us' ? ART.back(u.id) : ART.idle(u.id)), h = k === 'us' ? 0 : LOOK[u.id].tall || 0; return h > z[1] ? [z[0], h] : z; }
   hp(k) { return this.phase === 'resolve' && this.shown ? this.shown[k] : this.unit(k).hp; }   // 연출 중에는 아직 안 닿은 타격을 빼고 보여 줌
-  mine() { return ['choose', 'item', 'swap', 'pick', 'between'].indexOf(this.phase) >= 0; }
+  mine() { return ['choose', 'item', 'swap', 'pick', 'between', 'pivot'].indexOf(this.phase) >= 0; }
   mover() { return this.phase === 'resolve' && this.res ? this.res.who : 'us'; }
   weak() { const f = this.st.foe; return !this.st.over && !f.captured && DUEL.capturable(Object.assign({}, f, { hp: this.hp('them') })); }
 
@@ -6843,7 +6843,7 @@ class FightScene extends StageScene {
 
   // ── 아래 부적(공격 · 재주 · 붙들기)과 놋쇠 렌즈, 그 위 사진 묶음(교체). 늘 켜진 재주는 부적을 안 보임
   panel() {
-    const g = this.panG, M = this.M, s = this.st, gone = () => { g.removeAll(true); this.tals = null; if (this.wob) { this.wob.remove(); this.wob = null; } }; if (this.phase === 'end' || this.phase === 'grow') return gone(); if (['item', 'swap', 'pick', 'between'].indexOf(this.phase) >= 0) { gone(); return this.fan(); }
+    const g = this.panG, M = this.M, s = this.st, gone = () => { g.removeAll(true); this.tals = null; if (this.wob) { this.wob.remove(); this.wob = null; } }; if (this.phase === 'end' || this.phase === 'grow') return gone(); if (['item', 'swap', 'pick', 'between', 'pivot'].indexOf(this.phase) >= 0) { gone(); return this.fan(); }
     const u = this.unit('us'), id = u.id, on = this.phase === 'choose', cs = on && DUEL.canSkill(s, u), can = on && DUEL.canCamera(s), ready = can && DUEL.wantsCamera(s), camTxt = s.film <= 0 ? '필름 없음' : s.shotThisTurn ? '이번 라운드 찍음' : '사진기';
     // 가운데 부적: 재주가 하나면 바로 나감(늘 켜진 귀신은 레벨 5부터 오행 재주), 둘이면 눌러서 두 장 가운데 고름. 부적 수는 그대로
     const one = u.cd !== 'P', two = DUEL.has2(u), c2 = on && DUEL.can2(s, u), T2 = two && FT.two[u.el2], wait = n => n - s.turn + '차례 뒤', mid = one && two ? ['skill', '재주', s.turn >= Math.min(u.readyAt, u.ready2) ? '둘 가운데 고름' : wait(Math.min(u.readyAt, u.ready2)), cs || c2] : one ? ['skill', FT.skill[id], s.turn >= u.readyAt ? FT.skillSub[id] : wait(u.readyAt), cs] : two ? ['skill2', T2[0], s.turn >= u.ready2 ? T2[2] : wait(u.ready2), c2] : null;
@@ -6896,13 +6896,14 @@ class FightScene extends StageScene {
     });
     if (this.phase === 'item') this.itemRow(g, y - 42); if (this.phase === 'between' && !s.item && (s.yak > 0 || this.feeding)) UI.btn(this, g, 'feed', M.W - 10 - 84, y - 40, 84, 34, 'small', this.feeding ? '그만' : '약과 ' + s.yak, () => { this.feeding = !this.feeding; Snd.paper(); this.panel(); this.betweenTip(); }, { s: 13, f: 's' });
     if (this.phase === 'between' || this.phase === 'pick') this.runBtn(g, this.phase === 'between' && !s.item && (s.yak > 0 || this.feeding) ? M.W - 10 - 84 - 66 : M.W - 70, y - 39);
+    if (this.phase === 'pivot') UI.btn(this, g, 'pivot-x', M.W - 10 - 72, y - 48, 72, 44, 'small', '그대로', () => { Snd.paper(); this.run('us', DUEL.pivot); }, { s: 14, f: 's' });
     if (this.phase === 'swap') UI.btn(this, g, 'swap-x', M.W - 10 - 60, y - 40, 60, 34, 'small', '그만', () => { this.phase = 'choose'; this.panel(); this.hud(); }, { s: 13, f: 's' });
   }
   betweenTip() { const s = this.st; this.tip(this.feeding ? '누구에게 먹일까요? (혼 40%)' : '다음은 ' + DATA.GHOST[s.waves[s.wave + 1]].name + ' — 누구를 내보낼까요?'); }
   goIn(i) {
     if (this.phase === 'item') { if (DUEL.canItem(this.st, this.itemK, i)) this.move({ act: 'item', item: this.itemK, to: i }); return; }
     if (this.phase === 'between' && this.feeding) { const u = this.st.us[i], h = u.hp; if (!DUEL.feed(this.st, i)) return; Snd.slot(); if (this.st.yak <= 0) this.feeding = false; this.panel(); this.hud(true); this.tip(u.name + ' No.' + u.n + ' — 혼 +' + (u.hp - h)); return; }
-    if (this.phase === 'swap') { if (DUEL.canSwap(this.st, i)) this.move({ act: 'swap', to: i }); } else if (this.phase === 'pick') this.run('us', DUEL.send, i); else if (this.phase === 'between' && DUEL.nextFoe(this.st, i).length) { this.feeding = false; this.downAt = {}; this.shown = null; this.res = null; this.phase = 'resolve'; Snd.hiss(); this.build(); this.next(); } }
+    if (this.phase === 'pivot') { if (DUEL.canSwap(this.st, i)) this.run('us', DUEL.pivot, i); return; } if (this.phase === 'swap') { if (DUEL.canSwap(this.st, i)) this.move({ act: 'swap', to: i }); } else if (this.phase === 'pick') this.run('us', DUEL.send, i); else if (this.phase === 'between' && DUEL.nextFoe(this.st, i).length) { this.feeding = false; this.downAt = {}; this.shown = null; this.res = null; this.phase = 'resolve'; Snd.hiss(); this.build(); this.next(); } }
   // 부적 하나: 그림 위에 도장 글자 · 이름 · 짧은 뜻
   talisman(c, q, w, h) {
     const on = q[3], W = GW.W, iw = w * 0.74, ns0 = GW.clamp(W * 0.038, 13, 16), ns = Math.min(ns0, Math.floor(ns0 * iw / UI.measure(q[1], 'b', ns0) * 10) / 10), ss = GW.clamp(W * 0.026, 9.5, 11), sl = UI.wrap(q[2], 's', ss, iw).length * ss * 1.25, fs = Math.min(GW.clamp(W * 0.05, 16, 24), (h * 0.64 - 4 - ns * 1.15 - sl) / 1.6), d = fs * 1.6; c.removeAll(true); const im = UI.pic(this, c, on ? '부적_보통' : '부적_못씀', 0, 0, w, h), g = UI.group(this, c); let y = h * 0.27 + (h * 0.64 - (d + 3 + ns * 1.15 + 1 + sl)) / 2;
@@ -6915,7 +6916,7 @@ class FightScene extends StageScene {
 
   // ── 차례
   next() {
-    const s = this.st; if (s.over !== 'draw' && s.caps.length + s.downs.length > this.won) return this.grow(); if (s.between) { this.phase = 'between'; this.feeding = false; this.panel(); this.hud(); this.betweenTip(); return; } if (s.need && !s.over) { this.phase = 'pick'; this.panel(); this.hud(); this.tip('누구를 내보낼까요?'); return; } const k = s.over ? null : DUEL.current(s); if (!k || s.over) return this.endFight(); if (k === 'them' || DUEL.me(s).stun) return this.move(null);   // 짓눌린 귀신은 고를 것 없이 한 번 쉼
+    const s = this.st; if (s.pivot && !s.over) { if (!DUEL.bench(s).some(u => DUEL.canSwap(s, u.slot))) DUEL.pivot(s); else { this.res = null; this.shown = null; this.phase = 'pivot'; this.panel(); this.hud(); this.tip('차례를 안 쓰고 바꿀 수 있어요'); return; } } if (s.over !== 'draw' && s.caps.length + s.downs.length > this.won) return this.grow(); if (s.between) { this.phase = 'between'; this.feeding = false; this.panel(); this.hud(); this.betweenTip(); return; } if (s.need && !s.over) { this.phase = 'pick'; this.panel(); this.hud(); this.tip('누구를 내보낼까요?'); return; } const k = s.over ? null : DUEL.current(s); if (!k || s.over) return this.endFight(); if (k === 'them' || DUEL.me(s).stun) return this.move(null);   // 짓눌린 귀신은 고를 것 없이 한 번 쉼
     this.phase = 'choose'; this.panel(); this.hud(); if (this.o.teach && !this.taught && DUEL.edge(DUEL.me(s), s.foe)) { this.taught = true; this.tip(DATA.TXT.el1); } else if (GW.s && DUEL.items(s) && !GW.s.flags.itemSay) { GW.s.flags.itemSay = true; this.tip(DATA.TXT.itemHow); } else if (!this.seenTip.how) { this.seenTip.how = 1; this.tip('기술을 고르세요'); }
   }
   choose(a) {
