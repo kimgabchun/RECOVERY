@@ -2732,7 +2732,7 @@ var GW = (function () {
   function lap(st) { return st.turn - st.from + 1; }   // 이 상대와 몇 라운드째
   function check(st) {
     if (st.over || st.between) return; var f = st.foe, any = st.us.some(up);
-    if (f.captured || f.hp <= 0) { (f.captured ? st.caps : st.downs).push(f.id); if (!f.captured) st.downW.push(st.wave); st.need = false; well(st); if (!any) st.over = 'draw'; else if (st.wave + 1 < st.waves.length) st.between = true; else st.over = f.captured ? 'capture' : 'defeat'; } else if (!up(me(st))) { if (any) st.need = true; else st.over = 'lose'; }
+    if (f.captured || f.hp <= 0) { (f.captured ? st.caps : st.downs).push(f.id); if (!f.captured) st.downW.push(st.wave); st.need = false; well(st); if (!any) st.both = true; if (!any && st.wave + 1 < st.waves.length) st.over = 'draw'; else if (any && st.wave + 1 < st.waves.length) st.between = true; else st.over = f.captured ? 'capture' : 'defeat'; } else if (!up(me(st))) { if (any) st.need = true; else st.over = 'lose'; }
   }
   // 승전부: 상대가 쓰러지거나 담기면 혼을 채움. 물러나 있어도 됨. 싸움 밖의 회복이라 역병 · 저주에 안 막힘
   function well(st) { st.us.forEach(function (u) { if (u.am !== '승전' || !up(u) || u.hp >= u.maxHp) return; var n = Math.min(u.maxHp - u.hp, RU.rhe(u.maxHp * AM.win / 100)); u.hp += n; say(st, { who: 'us', to: 'us', slot: u.slot, kind: 'heal', amt: n, hp: u.hp, lit: 1 }); }); }
@@ -3677,7 +3677,7 @@ var FT = {
   moment: { B40: '잡귀가 멈칫하는 순간을 찍으세요', B42: '고혼이 뒤돌아보는 순간을 찍으세요', B35: '야광귀가 신발에 발을 넣는 순간을 찍으세요', SAP: '삽살개가 멈춰 고개를 드는 순간', B32: '지박령의 발밑에서 금이 꺼지는 순간을 찍으세요', B34: '역귀가 길게 뿜고 숨을 들이쉬는 순간을 찍으세요', F15: '두억시니가 두 팔을 드는 순간을 찍으세요', B38: '셔터를 누르고 있다가 눈이 떠질 때 손을 떼세요' },
   note: { strip: n => n + ' — 이로운 것이 지워졌다', rally: n => n + ' — 거느린 귀신들의 공격이 올랐다', trap: n => n + ' — 다른 귀신과 못 바꾼다', vuln: n => n + ' — 더 아프게 맞는다', salt: () => '정화부가 막아 줬어요', weak: n => n + ' — 다음 공격이 약해졌다', sick: n => n + ' — 역병에 걸렸다', slow: (n, by) => by === 'B35' ? '신발을 빼앗겼다 — ' + n + '의 다음 차례 느려짐' : n + ' — 다음 차례 느려짐' },   // 일에 딸린 알림(duel.js의 notes)
   edge: { '1': ['유리', '#9fd08a', '#3f6a34'], '-1': ['불리', '#f0a090', '#9a2a20'] }, rel: { '1': ['잘 통한다', '#f0c060'], '-1': ['덜 통한다', '#b9c4d6'] },   // 상성: [글, 밤 위 색, 종이 위 색]
-  end: { capture: '담았다', defeat: '쓰러뜨렸다', lose: '졌다', draw: '비겼다' }
+  end: { capture: '담았다', defeat: '쓰러뜨렸다', lose: '졌다', draw: '비겼다', both: '함께 쓰러졌다' }
 };
 
 // ── script_ch2.js
@@ -4911,7 +4911,7 @@ var WORLD = (function () {
   W.lookPic = function (no) { if (GW.busy || W.fightOn || W.cam || moveAt) return; stop(); lookPic(no); };
   // 어머니가 지금 할 말: 지금 찾는 사진(DATA.find)에 맞춤 · 말끝에 함께 들여다보는 사진
   function momKey() { var f = S.flags, n = DATA.find(S), m2 = f.mom1 && DATA.mom(S); return m2 ? m2 : !f.mom1 ? 'mom1' : n === 1 ? (f.fog ? 'momSpot' : 'momFog') : n === 2 ? 'momDeep' : n === 3 ? 'momGate' : f.gate1 ? 'momEnd' : !S.items.옛사진3 ? 'momHut' : 'momGo'; }
-  function save() { if (!S) return; amuNew = amuNew.concat(BAG.amuDue(S), BAG.itemDue(S)); if (W.hero) S.pos = { x: W.hero.x, y: W.hero.y, dir: W.hero.dir }; S.area = W.area; GW.save(); sinceSave = 0; }
+  function save() { if (!S) return; amuNew = amuNew.concat(BAG.amuDue(S), BAG.itemDue(S)); if (W.hero) S.pos = W.fell ? null : { x: W.hero.x, y: W.hero.y, dir: W.hero.dir }; S.area = W.fell ? 'village' : W.area; GW.save(); sinceSave = 0; }
   function stop() { held = null; queued = []; route = null; flick = null; }
 
   // 때: 구역 자료의 'when'이 가리키는 이름. 물건 · 문이 이때만 있음
@@ -5105,7 +5105,8 @@ var WORLD = (function () {
   }
   // 싸움의 결과를 저장 값에 옮기고 바로 저장. 이긴 싸움은 자라는 연출보다 먼저(싸움 화면이 onWin으로 부름), 나머지는 돌아올 때
   function settle(r) {
-    var c = W.contact, out = S.out, hero = W.hero; out.fights++; S.film = r.film; if (r.yak !== undefined) S.yak = r.yak; if (r.bell !== undefined) { if (r.bell) S.bell = r.bell; else delete S.bell; } if (r.taught) S.flags.el1 = true;
+    var c = W.contact, out = S.out, hero = W.hero; W.fell = r.how === 'lose' || !!r.both; out.fights++;   // fell: 우리 귀신이 모두 쓰러짐. 이때부터 저장은 마을에 돌아온 것으로 적음
+    S.film = r.film; if (r.yak !== undefined) S.yak = r.yak; if (r.bell !== undefined) { if (r.bell) S.bell = r.bell; else delete S.bell; } if (r.taught) S.flags.el1 = true;
     (r.us || []).forEach(function (u) { var e = BAG.get(S, u.n); if (!e) return; if (u.lv) { e.lv = u.lv; e.xp = u.xp; } e.hp = Math.max(0, u.hp); }); var B = c.boss && DATA.BOSS[c.boss], win = r.how === 'capture' || r.how === 'defeat', caps = r.caps || (r.cap ? [r.cap] : []), lvs = c.lvs || [1], foes = B ? B.foes : [];
     // 경험은 상대를 이길 때마다 싸움 화면이 이미 나눠 줌(u.lv · u.xp). 담은 귀신은 그 뒤에 들어오므로 이번 몫을 안 받음. bossGot: 이번 나들이에 경험을 준 큰 싸움의 상대 수(되풀이해 받지 못하게)
     var ns = S.party.slice(), more = null, got = caps.map(function (q) { var i = foes.indexOf(q.g); return BAG.add(S, q.g, { shot: q.shot, at: B ? B.at : null, lv: c.capLv || lvs[i < 0 ? 0 : i] }); });
@@ -5113,13 +5114,12 @@ var WORLD = (function () {
     if (c.rare && caps.some(function (q) { return q.g === c.foe; })) RARE.got(S, c.rare); if (B) out.bossGot = Math.max(out.bossGot || 0, r.beat || 0); out.walk = MIST.roll(); var pay = (r.downW || []).reduce(function (a, i) { return a + (B && i < was ? 0 : BAG.coinOf(lvs[i] || 1, !!B)); }, 0); pay = BAG.earn(S, pay);
     if (!B && !c.mist && (win || r.how === 'draw')) out.gone[c.id] = 1;   // 이번 나들이에 다시 안 나옴 (비기면 흩어짐)
     if (B && B.won && win) S.flags[B.won] = true; var gate = !!B && win && !S.flags[B.flag]; if (gate) { more = BAG.reward(S, ns, B.exp || STATS.lv.exp.gate); S.flags[B.flag] = true; if (B.scene === 'ch2') delete S.flags.mom2; if (B.gift) S.items[B.gift] = 1; (B.gifts || []).forEach(function (k) { S.items[k] = 1; }); } else if (B && win) out[B.out || 'tomb2'] = 1;   // 다시 열린 큰 무덤: 나들이마다 한 번
-    if (B && win) { hero.y = hero.fy = c.y; hero.p = 1; hero.free = false; } W.won = { got: got, gate: gate, more: more, pay: B ? pay : 0 }; if (r.how !== 'lose') save(); return pay;
+    if (B && win) { hero.y = hero.fy = c.y; hero.p = 1; hero.free = false; } W.won = { got: got, gate: gate, more: more, pay: B ? pay : 0 }; if (r.how === 'lose') { CH3.lost(c); var lost = BAG.loseNew(S); out.lost += lost; W.lostTotal = (W.lostTotal || 0) + lost; } save(); return pay;   // 전멸: 이번 나들이의 귀신 사진을 잃음. 쓴 필름은 안 돌아옴
   }
   function backFromFight(r) {
     if (!W.won) settle(r); var c = W.contact, out = S.out, hero = W.hero, dog = W.dog, B = c.boss && DATA.BOSS[c.boss], win = r.how === 'capture' || r.how === 'defeat', got = W.won.got, pay = W.won.pay, tens = c.tens, forms = r.forms || []; if (W.won.gate) return closeGate(B, W.won.more, tens); W.won = null;
     away(false); W.fightOn = false; graceT = W.mapT + (r.how === 'flee' ? 4 : 1);   // 도망치면 4초 동안은 다시 안 붙잡힘
-    if (r.how === 'lose') { CH3.lost(c);   // 전멸: 이번 나들이의 귀신 사진을 잃고 서낭당으로. 쓴 필름은 안 돌아옴
-      var lost = BAG.loseNew(S); out.lost += lost; W.lostTotal = (W.lostTotal || 0) + lost; switchArea('village', 'lose');
+    if (W.fell) { W.fell = false; switchArea('village', 'lose');   // 졌거나 함께 쓰러짐: 서낭당으로(잃을 것은 settle에서 이미 적음)
     } else {
       var back = r.how === 'draw' || r.how === 'flee'; hero.x = hero.fx = back ? c.px : c.x; hero.y = hero.fy = back ? c.py : c.y; hero.p = 1; dog.p = 1; hero.free = dog.free = false; trail = null;
       if (dog.x === hero.x && dog.y === hero.y) { dog.x = dog.fx = c.px; dog.y = dog.fy = c.py; if (dog.x === hero.x && dog.y === hero.y) { var v = DIRS[hero.dir]; dog.x = dog.fx = hero.x - v[0]; dog.y = dog.fy = hero.y - v[1]; } }
@@ -5131,9 +5131,9 @@ var WORLD = (function () {
   function tenOf() { var o = {}; S.mons.forEach(function (e) { if (e.lv >= STATS.lv.form) o[e.g] = 1; }); return o; }   // 이미 자란 모습을 본 종류
   function closeGate(B, more, tens) {
     // 산마루: 마을로 안 가고 그 자리에 남음
-    if (B.stay) return GW.sc('Opening').open(function () { W.won = null; W.fightOn = false; away(false); setArea(W.area); map().build(); placeShadows(true); graceT = W.mapT + 1; ui().refresh(); save(); map().fade(true); Snd.ambience('map'); Snd.insects(!!W.AR.bugs); GrowScene.show(more, DATA.TXT.grewGate, tens, function () { ui().refresh(); if (S.pend.length) full(); }); }, ENDING[B.scene]);
+    if (B.stay && !W.fell) return GW.sc('Opening').open(function () { W.won = null; W.fightOn = false; away(false); setArea(W.area); map().build(); placeShadows(true); graceT = W.mapT + 1; ui().refresh(); save(); map().fade(true); Snd.ambience('map'); Snd.insects(!!W.AR.bugs); GrowScene.show(more, DATA.TXT.grewGate, tens, function () { ui().refresh(); if (S.pend.length) full(); }); }, ENDING[B.scene]);
     W.won = null; W.later = [more, DATA.TXT.grewGate, tens];   // 마을에서는 귀문의 몫만 보여 줌(싸움의 몫은 싸움 화면에서 이미 봄)
-    GW.sc('Opening').open(function () { W.fightOn = false; away(false); switchArea('village', 'walk'); }, ENDING[B.scene]);
+    GW.sc('Opening').open(function () { var f = W.fell; W.fell = false; W.fightOn = false; away(false); switchArea('village', f ? 'lose' : 'walk'); }, ENDING[B.scene]);
   }
   // 걸어 들어가는 문
   function goIn(d) {
@@ -5257,7 +5257,7 @@ var WORLD = (function () {
 
   // ── 시작: 새로 시작(오프닝 → 마당 셔터 연습 → 어머니) 또는 이어하기
   W.enter = function (s) {
-    S = s; GW.s = s; ui().seen = null; W.later = null; W.shadows = []; W.view = false; memo.k = '';
+    S = s; GW.s = s; W.fell = false; ui().seen = null; W.later = null; W.shadows = []; W.view = false; memo.k = '';
     var gave = S.flags.spot1 && !S.items.옛사진2; if (gave) { S.items.옛사진2 = 1; S.flags.fog = true; }   // 옛 저장: 첫 자리를 찍고 어머니에게 아직 안 간 것 → 옛 사진 2를 받고 억새가 열림
     if (S.opt) { GW.opt.relax = S.opt.relax; GW.opt.assist = S.opt.assist; GW.opt.hand = S.opt.hand; GW.opt.music = S.opt.music; GW.opt.fx = S.opt.fx; } Snd.level(GW.opt.fx); Music.level(GW.opt.music);
     setArea(S.area); lurk = null; aside = ''; W.eyes = null; if (S.area !== 'village' && !(S.out && S.out.walk > 0)) S.out = Object.assign(newOut(), S.out || {}, { walk: MIST.start(S) });
@@ -7949,7 +7949,7 @@ class FightScene extends StageScene {
 
   // ── 차례
   next() {
-    const s = this.st; if (s.pivot && !s.over) { if (!DUEL.bench(s).some(u => DUEL.canSwap(s, u.slot))) DUEL.pivot(s); else { this.res = null; this.shown = null; this.phase = 'pivot'; this.panel(); this.hud(); this.tip('차례를 안 쓰고 바꿀 수 있어요'); return; } } if (s.over !== 'draw' && s.caps.length + s.downs.length > this.won) return this.grow(); if (s.between) { this.phase = 'between'; this.feeding = false; this.panel(); this.hud(); this.betweenTip(); return; } if (s.need && !s.over) { this.phase = 'pick'; this.panel(); this.hud(); this.tip('누구를 내보낼까요?'); return; } const k = s.over ? null : DUEL.current(s); if (!k || s.over) return this.endFight(); if (k === 'them' || DUEL.me(s).stun) return this.move(null);   // 짓눌린 귀신은 고를 것 없이 한 번 쉼
+    const s = this.st; if (s.pivot && !s.over) { if (!DUEL.bench(s).some(u => DUEL.canSwap(s, u.slot))) DUEL.pivot(s); else { this.res = null; this.shown = null; this.phase = 'pivot'; this.panel(); this.hud(); this.tip('차례를 안 쓰고 바꿀 수 있어요'); return; } } if ((s.over !== 'draw' || s.both) && s.caps.length + s.downs.length > this.won) return this.grow(); if (s.between) { this.phase = 'between'; this.feeding = false; this.panel(); this.hud(); this.betweenTip(); return; } if (s.need && !s.over) { this.phase = 'pick'; this.panel(); this.hud(); this.tip('누구를 내보낼까요?'); return; } const k = s.over ? null : DUEL.current(s); if (!k || s.over) return this.endFight(); if (k === 'them' || DUEL.me(s).stun) return this.move(null);   // 짓눌린 귀신은 고를 것 없이 한 번 쉼
     this.phase = 'choose'; this.panel(); this.hud(); if (this.o.teach && !this.taught && DUEL.edge(DUEL.me(s), s.foe)) { this.taught = true; this.tip(DATA.TXT.el1); } else if (GW.s && DUEL.items(s) && !GW.s.flags.itemSay) { GW.s.flags.itemSay = true; this.tip(DATA.TXT.itemHow); } else if (!this.seenTip.how) { this.seenTip.how = 1; this.tip('기술을 고르세요'); }
   }
   choose(a) {
@@ -8034,7 +8034,7 @@ class FightScene extends StageScene {
   grow() {
     const s = this.st, i = this.won++, last = !!s.over, G = this.gr, foe = { g: s.waves[i], lv: s.lvs && s.lvs[i] || 1 }; let rows = []; this.phase = 'grow'; this.res = null; this.shown = null; this.fx = {}; this.view = 'board';
     if (G && i >= G.from) { const was = s.us.map(u => ({ hp: u.hp, max: u.maxHp, atk: u.atk })); G.list.forEach((e, k) => { e.hp = s.us[k].hp; }); rows = BAG.share(G.list, foe, G.big); rows.forEach((r, k) => { DUEL.raise(s, k, r.lv, G.list[k].hp); G.list[k].hp = s.us[k].hp; r.slot = k; r.was = was[k]; }); }
-    if (last && !this.settled) { this.settled = true; const v = this.o.onWin ? this.o.onWin(this.result()) : undefined; this.paid = v === undefined ? s.downW.reduce((a, i) => a + BAG.coinOf(s.lvs && s.lvs[i] || 1, s.waves.length > 1), 0) : v; } if (last && !this.sang) { this.sang = true; Snd.win(); }
+    if (last && !this.settled) { this.settled = true; const v = this.o.onWin ? this.o.onWin(this.result()) : undefined; this.paid = v === undefined ? s.downW.reduce((a, i) => a + BAG.coinOf(s.lvs && s.lvs[i] || 1, s.waves.length > 1), 0) : v; } if (last && s.over !== 'draw' && !this.sang) { this.sang = true; Snd.win(); }
     rows.forEach(r => { if (r.lv0 < STATS.lv.form && r.lv >= STATS.lv.form) this.forms.push(r); });
     if (!rows.length) { this.g = null; return this.grown(); }
     const me = rows[s.on], ups = rows.filter(r => r.lv > r.lv0); this.tipText = ''; this.g = { rows: rows, me: me, rest: rows.filter(r => r !== me), ups: ups, step: 'fill', at: GW.now(), pale: 0, see: { lv: me.lv0, hp: me.was.hp, max: me.was.max, k: GrowScene.at(me, 0)[1] }, big: me.lv0 < STATS.lv.form && me.lv >= STATS.lv.form, two: !!(GW.s && !GW.s.flags.el5) }; this.build(); this.growScreen();
@@ -8081,16 +8081,16 @@ class FightScene extends StageScene {
 
   // ── 싸움 끝
   endFight() {
-    if ((this.st.over === 'capture' || this.st.over === 'defeat') && this.st.waves.length === 1) { this.phase = 'end'; this.res = null; this.shown = null; return this.close(this.result()); }   // 담는 순간은 이미 봤고, 쓰러뜨린 것은 지도에서 한 줄로 알림: 카드를 건너뜀
+    if ((this.st.over === 'capture' || this.st.over === 'defeat') && this.st.waves.length === 1 && !this.st.both) { this.phase = 'end'; this.res = null; this.shown = null; return this.close(this.result()); }   // 담는 순간은 이미 봤고, 쓰러뜨린 것은 지도에서 한 줄로 알림: 카드를 건너뜀
     const s = this.st, how = s.over, n = s.foe.name; this.phase = 'end'; this.res = null; this.shown = null; this.view = 'board'; this.tipText = ''; this.build(); if (how !== 'capture' && how !== 'defeat') Snd.lose();
-    const sub = { capture: GW.josa(n, '을', '를') + ' 새 사진에 담았다.', lose: '함께 온 귀신이 모두 쓰러졌다. 이번 나들이에 담은 사진을 잃었다. 서낭당으로 돌아간다.', draw: s.foe.hp <= 0 ? '마지막 귀신이 ' + GW.josa(n, '과', '와') + ' 함께 쓰러졌다.' : DUEL.limit(s) + '차례가 지나 ' + GW.josa(n, '이', '가') + (s.waves.length > 1 ? (this.o.words ? this.o.words.back : ' 무덤 안으로 물러났다.') : ' 흩어졌다.') }[how] + (s.waves.length > 1 && how === 'draw' && this.caps.length ? ' 담은 사진 ' + this.caps.length + '장.' : '');
-    const tomb = s.waves.length > 1 && (how === 'capture' || how === 'defeat'), say = tomb ? (this.o.words ? this.o.words.win : '큰 무덤의 귀신을 모두 물리쳤다.') + (this.paid ? ' 엽전 ' + this.paid + '닢.' : '') + (this.caps.length ? ' 담은 사진 ' + this.caps.length + '장.' : '') : sub;
+    const sub = { capture: GW.josa(n, '을', '를') + ' 새 사진에 담았다.', lose: '함께 온 귀신이 모두 쓰러졌다. 이번 나들이에 담은 사진을 잃었다. 서낭당으로 돌아간다.', draw: DUEL.limit(s) + '차례가 지나 ' + GW.josa(n, '이', '가') + (s.waves.length > 1 ? (this.o.words ? this.o.words.back : ' 무덤 안으로 물러났다.') : ' 흩어졌다.') }[how] + (s.waves.length > 1 && how === 'draw' && this.caps.length ? ' 담은 사진 ' + this.caps.length + '장.' : '');
+    const tomb = s.waves.length > 1 && (how === 'capture' || how === 'defeat'), say = tomb ? (this.o.words ? this.o.words.win : '큰 무덤의 귀신을 모두 물리쳤다.') + (this.paid ? ' 엽전 ' + this.paid + '닢.' : '') + (this.caps.length ? ' 담은 사진 ' + this.caps.length + '장.' : '') + (s.both ? ' 우리 귀신도 함께 쓰러져 서낭당으로 돌아간다.' : '') : s.both ? '마지막 귀신이 ' + GW.josa(n, '과', '와') + ' 함께 쓰러졌다. 이긴 것으로 치고, 잃는 것 없이 서낭당으로 돌아간다.' + (this.paid ? ' 엽전 ' + this.paid + '닢.' : '') + (this.caps.length ? ' 담은 사진 ' + this.caps.length + '장.' : '') : sub;
     const off = s.offsets, F = StageScene.fmt, mean = off.length ? off.reduce((a, b) => a + Math.abs(b), 0) / off.length : 0, o = GW.opt, rp = this.record;
     const rec = '차례 ' + s.turn + ' · 찍은 횟수 ' + s.shots + ' · 남은 필름 ' + s.film + '\n셔터가 순간에서 벗어난 시간: ' + (off.length ? off.map(F).join(', ') + '초 (평균 ' + mean.toFixed(2) + '초)' : '없음') + (rp && rp.offReal !== null ? '\n연습: ' + F(rp.offReal) + '초' : '') + '\n설정: ' + (o.relax ? '느긋하게 · ' : '') + (o.assist ? '셔터 도움 · ' : '') + (o.hand === 'left' ? '왼손' : '오른손') + ' · (+는 늦음, −는 이름)';
-    const tip = SK.fell(this, how);
-    this.card = { title: FT.end[how], color: how === 'capture' ? '#7a5a12' : how === 'lose' ? '#9a2a20' : '#3a2414', runs: [{ t: say, s: 15, f: 'l' }].concat(tip ? [{ t: '\n' + tip, s: 15, f: 'b', c: UI.C.acc }] : []), rec: how === 'lose' || how === 'draw' ? rec : null, showRec: false, btns: [['tomap', tomb ? '사진기를 든다' : '지도로', 1, () => { this.card = null; this.close(this.result()); }]] }; this.drawCard();
+    const tip = SK.fell(this, how); if ((how === 'lose' || s.both) && this.o.onWin) { if (this.settled) WORLD.save(); else { this.settled = true; this.o.onWin(this.result()); } }   // 모두 쓰러진 종이가 뜨는 순간 적음: 여기서 앱을 꺼도 마을에서 이어짐(BOSS 2026-12-26)
+    this.card = { title: s.both && !tomb ? FT.end.both : FT.end[how], color: how === 'capture' ? '#7a5a12' : how === 'lose' ? '#9a2a20' : '#3a2414', runs: [{ t: say, s: 15, f: 'l' }].concat(tip ? [{ t: '\n' + tip, s: 15, f: 'b', c: UI.C.acc }] : []), rec: how === 'lose' || how === 'draw' || s.both && !tomb ? rec : null, showRec: false, btns: [['tomap', tomb ? '사진기를 든다' : '지도로', 1, () => { this.card = null; this.close(this.result()); }]] }; this.drawCard();
   }
-  result() { const s = this.st, G = this.gr; return { beat: this.won, forms: this.forms, say: s.over === 'defeat' && s.waves.length === 1 ? GW.josa(s.foe.name, '이', '가') + ' 흩어졌어요' + (this.paid ? ' · 엽전 ' + this.paid + '닢' : '') : '', how: s.over, film: s.film, cap: s.over === 'capture' ? { g: s.foe.id, shot: this.capShot || null } : null, caps: this.caps, defeated: s.downs, downW: s.downW, yak: s.yak, bell: s.item ? s.bell : undefined, taught: this.taught, us: s.us.map((u, i) => Object.assign({ n: u.n, id: u.id, hp: u.hp }, G ? { lv: G.list[i].lv, xp: G.list[i].xp } : {})) }; }
+  result() { const s = this.st, G = this.gr; return { beat: this.won, forms: this.forms, say: s.over === 'defeat' && s.waves.length === 1 ? GW.josa(s.foe.name, '이', '가') + ' 흩어졌어요' + (this.paid ? ' · 엽전 ' + this.paid + '닢' : '') : '', how: s.over, both: !!s.both, film: s.film, cap: s.over === 'capture' ? { g: s.foe.id, shot: this.capShot || null } : null, caps: this.caps, defeated: s.downs, downW: s.downW, yak: s.yak, bell: s.item ? s.bell : undefined, taught: this.taught, us: s.us.map((u, i) => Object.assign({ n: u.n, id: u.id, hp: u.hp }, G ? { lv: G.list[i].lv, xp: G.list[i].xp } : {})) }; }
   // 설정이 바뀜: 느긋하게 · 셔터 도움은 다음에 여는 사진기부터, 손은 바로
   optChanged() { if (!this.isOpen || this.phase === 'aim' || !this.st) return super.optChanged(); this.st.relax = GW.opt.relax; this.st.assist = GW.opt.assist; if (this.phase !== 'end') { this.tals = null; this.panel(); } }
 }
