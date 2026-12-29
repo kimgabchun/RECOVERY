@@ -480,7 +480,7 @@ var GW = (function () {
       F03: {name: '백귀야행', grade: 'SSS', role: '공', el: '수', hp: 1050, atk: 320, def: 61, spd: 96, cd: 4, p: {m: 130, b: 12, night: 20}},
       F04: {name: '용호상박', grade: 'SSS', role: '공', el: '금', hp: 930, atk: 363, def: 69, spd: 82, cd: 4, p: {m: 70, down: 20, n: 2}},
       F05: {name: '천재지변', grade: 'SSS', role: '제', el: '토', hp: 965, atk: 329, def: 80, spd: 88, cd: 5, p: {m: 180, b: 15}},
-      F06: {name: '풍비박산', grade: 'SSS', role: '제', el: '목', hp: 940, atk: 309, def: 72, spd: 134, cd: 4, p: {m: 130}},
+      F06: {name: '풍비박산', grade: 'SSS', role: '제', el: '목', hp: 940, atk: 309, def: 72, spd: 134, cd: 4, p: {m: 130, alone: 30}},
       F07: {name: '아비규환', grade: 'SSS', role: '제', el: '화', hp: 985, atk: 275, def: 79, spd: 142, cd: 5, p: {slow: 30, r: 115}},
       F08: {name: '생사여탈', grade: 'SSS', role: '지', el: '수', hp: 1025, atk: 280, def: 90, spd: 102, cd: 6, p: {m: 120, rev: 20, always: 1, team: 1}},
       F09: {name: '수화상극', grade: 'SSS', role: '공', el: '수', hp: 860, atk: 384, def: 63, spd: 96, cd: 3, p: {m: 130, w: 75}},
@@ -1058,7 +1058,7 @@ var GW = (function () {
       B53: { no: 53, name: '삼신할머니', kind: 'EX · 생명', desc: '아이의 탄생과 성장을 돌보는 신격.', skill: '함께 가는 귀신 중 가장 다친 하나의 혼을 두 라운드 동안 라운드마다 13% 채운다.', fight: true, get: '사당 마당 · 부탁을 들어주고 찍음', use: F1 },
       N05: { no: 75, name: '영등할망', kind: 'EX · 바람', desc: '이른 봄에 바람을 몰고 왔다가 돌아가는 바람의 신령.', skill: '꽃샘바람으로 때리고, 상대를 25 느리게, 다음 공격을 20% 약하게 한다.', fight: true, get: '대숲의 바위 · 부탁을 들어주고 찍음 (겹쳐 인화한 뒤에도 같은 자리에서 다시 찍음)', use: FU },
       N06: { no: 76, name: '터주신', kind: 'EX · 집터', desc: '집터를 지키며 단지에 모셔지는 신령.', skill: '터를 다져 두 라운드 동안 20% 덜 아프고 혼을 6% 채운다. 이어서 때린다.', fight: true, get: '사당 마당 · 부탁을 들어주고 찍음', use: FU },   // 새 글: N05 · N06의 한 줄 설명
-      F06: { no: 106, name: '풍비박산', kind: 'SSS · 흩어짐', desc: '', skill: '보호막과 붙들기를 뚫고 세게 때린 뒤, 상대를 물러나 있던 다른 귀신으로 바꿔 버린다.', fight: true, get: '영등할망과 산신의 사진을 겹쳐 인화' },
+      F06: { no: 106, name: '풍비박산', kind: 'SSS · 흩어짐', desc: '', skill: '보호막과 붙들기를 뚫고 세게 때린 뒤, 상대를 물러나 있던 다른 귀신으로 바꿔 버린다. 바꿀 귀신이 없으면 휘청거려 다음 공격이 30% 약해진다.', fight: true, get: '영등할망과 산신의 사진을 겹쳐 인화' },
       F05: { no: 105, name: '천재지변', kind: 'SSS · 재난', desc: '', skill: '상대를 세게 때리고, 물러나 있는 상대도 모두 함께 때린다.', fight: true, get: '영등할망과 터주신의 사진을 겹쳐 인화' },
       F21: { no: 121, name: '도깨비왕', kind: 'SS · 뚝딱', desc: '', skill: '방망이로 145% 세게 내리친다.', fight: true, get: '도깨비의 사진과 도깨비방망이를 겹쳐 인화 (싸움에서는 안 담김)' },
       F25: { no: 125, name: '태자귀', kind: 'S · 점괘', desc: '', skill: '상대의 피하는 재주를 풀고, 다음에 맞을 공격을 20% 덜 아프게 한다. 이어서 세게 때린다.', fight: true, get: '동자귀와 잡신의 사진을 겹쳐 인화' },
@@ -1888,15 +1888,15 @@ var GW = (function () {
   // 함께 쓰는 기술 40: gap 다시 쓰기까지의 라운드(0 = 싸움에 한 번) · m 위력% · hits 몇 번 · v 하는 일의 숫자 · pow 잰 힘(무난한 것을 먼저 골라 둘 때만 씀) · fx 짧은 글 · lx 긴 글(정확한 %)
   var S = {
     saesun: {name: '새순', el: '목', kind: '속성', gap: 5, m: 105, hits: 1, v: {heal: 3}, pow: 7.2, fx: '때림 · 제 혼도 조금 채움', lx: '공격력의 105%로 때리고, 제 혼을 3% 채운다.'},
-    nengkul: {name: '넝쿨 감기', el: '목', kind: '속성', gap: 5, m: 112, hits: 1, v: {trap: 1}, pow: 4.1, fx: '세게 때림 · 상대가 못 바꿈', lx: '공격력의 112%로 때린다. 상대는 다음 차례까지 다른 귀신과 못 바꾼다.'},
+    nengkul: {name: '넝쿨 감기', el: '목', kind: '속성', gap: 5, m: 112, hits: 1, v: {trap: 1}, pow: 4.1, fx: '세게 때림 · 상대가 못 바꿈', lx: '공격력의 112%로 때린다. 상대가 여럿이면 다음 차례까지 못 바꾸게 한다.'},
     bulti: {name: '불티', el: '화', kind: '속성', gap: 5, m: 115, hits: 1, v: {}, pow: 5.1, fx: '세게 때림', lx: '공격력의 115%로 때린다.'},
-    geueul: {name: '그을음', el: '화', kind: '속성', gap: 5, m: 112, hits: 1, v: {hd: 30, n: 2}, pow: 4.4, fx: '세게 때림 · 상대 회복을 줄임', lx: '공격력의 112%로 때리고, 두 차례 동안 상대가 혼을 30% 덜 채우게 한다.'},
-    heukdam: {name: '흙담', el: '토', kind: '속성', gap: 5, m: 110, hits: 1, v: {cut: 10, n: 2}, pow: 8, fx: '세게 때림 · 잠깐 덜 아픔', lx: '공격력의 110%로 때리고, 두 차례 동안 받는 피해를 10% 줄인다.'},
+    geueul: {name: '그을음', el: '화', kind: '속성', gap: 5, m: 112, hits: 1, v: {hd: 30, n: 2}, pow: 4.4, fx: '세게 때림 · 상대 회복을 줄임', lx: '공격력의 112%로 때리고, 이번까지 두 차례 동안 상대가 혼을 30% 덜 채우게 한다.'},
+    heukdam: {name: '흙담', el: '토', kind: '속성', gap: 5, m: 110, hits: 1, v: {cut: 10, n: 2}, pow: 8, fx: '세게 때림 · 잠깐 덜 아픔', lx: '공격력의 110%로 때리고, 이번까지 두 차례 동안 받는 피해를 10% 줄인다.'},
     jinheuk: {name: '진흙탕', el: '토', kind: '속성', gap: 5, m: 112, hits: 1, v: {slow: 20}, pow: 4.7, fx: '세게 때림 · 상대를 느리게', lx: '공격력의 112%로 때리고, 다음 차례까지 상대의 속도를 20 낮춘다.'},
     byeorin: {name: '벼린 날', el: '금', kind: '속성', gap: 5, m: 105, hits: 1, v: {def: 60}, pow: 8.9, fx: '때림 · 단단한 상대도 아픔', lx: '공격력의 105%로 때린다. 상대 방어의 40%를 없는 셈 친다.'},
-    soetsori: {name: '쇳소리', el: '금', kind: '속성', gap: 5, m: 112, hits: 1, v: {down: 15, n: 2}, pow: 6.3, fx: '세게 때림 · 상대를 무르게', lx: '공격력의 112%로 때리고, 두 차례 동안 상대의 방어를 15% 낮춘다.'},
+    soetsori: {name: '쇳소리', el: '금', kind: '속성', gap: 5, m: 112, hits: 1, v: {down: 15, n: 2}, pow: 6.3, fx: '세게 때림 · 상대를 무르게', lx: '공격력의 112%로 때리고, 이번까지 두 차례 동안 상대의 방어를 15% 낮춘다.'},
     mulan: {name: '물안개', el: '수', kind: '속성', gap: 5, m: 105, hits: 1, v: {weak: 20}, pow: 8, fx: '때림 · 상대 공격을 약하게', lx: '공격력의 105%로 때리고, 상대의 다음 공격을 20% 약하게 한다.'},
-    mulbyeo: {name: '물벼락', el: '수', kind: '속성', gap: 5, m: 113, hits: 1, v: {wet: 3, w: 25}, pow: 4.9, fx: '세게 때림 · 젖었으면 더 세게', lx: '공격력의 113%로 때리고, 상대를 세 차례 동안 젖게 한다. 이미 젖어 있으면 25% 더 아프다.'},
+    mulbyeo: {name: '물벼락', el: '수', kind: '속성', gap: 5, m: 113, hits: 1, v: {wet: 3, w: 25}, pow: 4.9, fx: '세게 때림 · 젖었으면 더 세게', lx: '공격력의 113%로 때리고, 상대를 이번까지 세 차례 동안 젖게 한다. 이미 젖어 있으면 25% 더 아프다.'},
     naeryeo: {name: '내려찍기', el: '', kind: '공격 · 한 방', gap: 5, m: 126, hits: 1, v: {}, pow: 8.6, fx: '아주 세게 때림', lx: '공격력의 126%로 때린다.'},
     onmom: {name: '온몸 던지기', el: '', kind: '공격 · 한 방', gap: 5, m: 170, hits: 1, v: {self: 8}, pow: 7.1, fx: '있는 힘껏 때림 · 저도 다침', lx: '공격력의 170%로 때리고, 제 혼을 8% 잃는다.'},
     dubeon: {name: '잇달아 치기', el: '', kind: '공격 · 연타', gap: 4, m: 60, hits: 2, v: {}, pow: 8.5, fx: '두 번 이어 때림', lx: '공격력의 60%로 두 번 때린다.'},
@@ -1905,26 +1905,26 @@ var GW = (function () {
     gungji: {name: '궁지 몰기', el: '', kind: '공격 · 마무리', gap: 4, m: 105, hits: 1, v: {low: 40}, pow: 7.5, fx: '때림 · 다친 상대는 더 아픔', lx: '공격력의 105%로 때린다. 상대의 혼이 절반 아래면 40% 더 아프다.'},
     ttulgo: {name: '뚫고 들기', el: '', kind: '공격 · 돌진', gap: 4, m: 118, hits: 1, v: {pierce: 1}, pow: 7.7, fx: '세게 때림 · 보호막도 뚫음', lx: '공격력의 118%로 때린다. 보호막과 붙들기를 뚫는다.'},
     meonjeo: {name: '먼저 덮치기', el: '', kind: '공격 · 돌진', gap: 5, m: 110, hits: 1, v: {prio: 1}, pow: 6.5, fx: '세게 때림 · 다음엔 먼저 움직임', lx: '공격력의 110%로 때리고, 다음 차례에는 늘 먼저 움직인다.'},
-    ungkeu: {name: '웅크리기', el: '', kind: '방어 · 버티기', gap: 4, m: 90, hits: 1, v: {cut: 20, n: 2}, pow: 7.1, fx: '약하게 때림 · 잠깐 덜 아픔', lx: '두 차례 동안 받는 피해를 20% 줄이고, 공격력의 90%로 때린다.'},
+    ungkeu: {name: '웅크리기', el: '', kind: '방어 · 버티기', gap: 4, m: 90, hits: 1, v: {cut: 20, n: 2}, pow: 7.1, fx: '약하게 때림 · 잠깐 덜 아픔', lx: '이번까지 두 차례 동안 받는 피해를 20% 줄이고, 공격력의 90%로 때린다.'},
     iakmul: {name: '이 악물기', el: '', kind: '방어 · 버티기', gap: 0, m: 30, hits: 1, v: {undy: 1}, pow: 8.6, fx: '약하게 때림 · 쓰러질 때 버팀', lx: '공격력의 30%로 때린다. 쓰러질 공격을 받으면 한 번, 혼 1로 버틴다. 싸움에 한 번만 쓸 수 있다.'},
     giwa: {name: '기왓장 두르기', el: '', kind: '방어 · 보호막', gap: 5, m: 50, hits: 1, v: {sh: 12, n: 2}, pow: 8.3, fx: '약하게 때림 · 보호막을 두름', lx: '혼의 12%만큼 보호막을 두 차례 두르고, 공격력의 50%로 때린다.'},
     heosu: {name: '허수아비 세우기', el: '', kind: '방어 · 보호막', gap: 6, m: 20, hits: 1, v: {tok: 2}, pow: 7.5, fx: '약하게 때림 · 허수아비가 대신 맞음', lx: '허수아비가 두 차례 안의 다음 공격을 한 번 대신 맞는다. 공격력의 20%로 때린다.'},
     doebad: {name: '맞받아치기', el: '', kind: '방어 · 되받기', gap: 5, m: 60, hits: 1, v: {c: 70, n: 2}, pow: 8.2, fx: '약하게 때림 · 맞으면 되받아침', lx: '두 차례 안에 처음 맞으면 공격력의 70%로 되받아친다. 먼저 공격력의 60%로 때린다.'},
-    gasi: {name: '가시 두르기', el: '', kind: '방어 · 되받기', gap: 5, m: 90, hits: 1, v: {refl: 25, cap: 70, n: 2}, pow: 8.3, fx: '약하게 때림 · 맞은 만큼 돌려줌', lx: '두 차례 동안 받은 피해의 25%를 돌려준다. 공격력의 90%로 때린다.'},
+    gasi: {name: '가시 두르기', el: '', kind: '방어 · 되받기', gap: 5, m: 90, hits: 1, v: {refl: 25, cap: 70, n: 2}, pow: 8.3, fx: '약하게 때림 · 맞은 만큼 돌려줌', lx: '이번까지 두 차례 동안 받은 피해의 25%를 돌려준다. 공격력의 90%로 때린다.'},
     bikyeo: {name: '비켜서기', el: '', kind: '방어 · 피하기', gap: 7, m: 20, hits: 1, v: {ev: 1}, pow: 6.2, fx: '약하게 때림 · 다음 공격을 피함', lx: '다음에 맞을 공격 한 번을 피한다. 공격력의 20%로 때린다.'},
     eoru: {name: '상처 어루만지기', el: '', kind: '지원 · 회복', gap: 5, m: 55, hits: 1, v: {ally: 12}, pow: 7.9, fx: '다친 우리 편 치료 · 약하게 때림', lx: '우리 가운데 가장 다친 하나의 혼을 12% 채우고, 공격력의 55%로 때린다.'},
-    saemmul: {name: '샘물 긷기', el: '', kind: '지원 · 회복', gap: 6, m: 50, hits: 1, v: {regen: 6, n: 2}, pow: 5.8, fx: '제 혼을 조금씩 채움 · 약하게 때림', lx: '두 차례 동안 차례가 끝날 때마다 제 혼을 6% 채운다. 공격력의 50%로 때린다.'},
+    saemmul: {name: '샘물 긷기', el: '', kind: '지원 · 회복', gap: 6, m: 50, hits: 1, v: {regen: 6, n: 2}, pow: 5.8, fx: '제 혼을 조금씩 채움 · 약하게 때림', lx: '이번까지 두 차례 동안 차례가 끝날 때마다 제 혼을 6% 채운다. 공격력의 50%로 때린다.'},
     deulki: {name: '혼 들이켜기', el: '', kind: '지원 · 회복', gap: 5, m: 105, hits: 1, v: {h: 20}, pow: 7.3, fx: '때림 · 때린 만큼 혼을 채움', lx: '공격력의 105%로 때리고, 준 피해의 20%만큼 제 혼을 채운다.'},
-    buksori: {name: '북돋우기', el: '', kind: '지원 · 북돋움', gap: 5, m: 85, hits: 1, v: {lift: 15, n: 3}, pow: 8, fx: '약하게 때림 · 한동안 세짐', lx: '세 차례 동안 제 공격을 15% 세게 한다. 공격력의 85%로 때린다.'},
+    buksori: {name: '북돋우기', el: '', kind: '지원 · 북돋움', gap: 5, m: 85, hits: 1, v: {lift: 15, n: 3}, pow: 8, fx: '약하게 때림 · 한동안 세짐', lx: '이번까지 세 차례 동안 제 공격을 15% 세게 한다. 공격력의 85%로 때린다.'},
     deung: {name: '등 떠밀기', el: '', kind: '지원 · 북돋움', gap: 5, m: 110, hits: 1, v: {pass: 25}, pow: 3.4, fx: '세게 때림 · 바꿔 나온 편이 세짐', lx: '공격력의 110%로 때린 뒤, 차례를 안 쓰고 다른 귀신과 바꿀 수 있다. 바꿔 나온 귀신의 첫 공격은 25% 세다.'},
     meonji: {name: '먼지 털기', el: '', kind: '지원 · 털기', gap: 4, m: 115, hits: 1, v: {clean: 1}, pow: 7.4, fx: '나쁜 상태를 털고 세게 때림', lx: '나쁜 상태를 모두 털어 내고, 공격력의 115%로 때린다.'},
     sogeum: {name: '소금 뿌리기', el: '', kind: '지원 · 털기', gap: 5, m: 115, hits: 1, v: {salt: 1}, pow: 7.1, fx: '세게 때림 · 나쁜 상태를 막음', lx: '공격력의 115%로 때리고, 다음에 걸릴 나쁜 상태를 한 번 막는다.'},
     bal: {name: '발 걸기', el: '', kind: '제어 · 느리게', gap: 4, m: 110, hits: 1, v: {slow: 20}, pow: 5.3, fx: '세게 때림 · 상대를 느리게', lx: '공격력의 110%로 때리고, 다음 차례까지 상대의 속도를 20 낮춘다.'},
     ip: {name: '입 막기', el: '', kind: '제어 · 재주 끊기', gap: 6, m: 115, hits: 1, v: {sil: 1}, pow: 5.4, fx: '세게 때림 · 상대 재주를 끊음', lx: '공격력의 115%로 때리고, 상대가 하려던 재주를 끊는다.'},
-    milchyeo: {name: '밀쳐 내기', el: '', kind: '제어 · 끌어내기', gap: 5, m: 110, hits: 1, v: {drag: 1}, pow: 3.4, fx: '세게 때림 · 상대를 바꿔 놓음', lx: '공격력의 110%로 때리고, 상대를 물러나 있던 다른 귀신으로 바꾼다.'},
+    milchyeo: {name: '밀쳐 내기', el: '', kind: '제어 · 끌어내기', gap: 5, m: 110, hits: 1, v: {drag: 1, alone: 15}, pow: 3.4, fx: '세게 때림 · 상대를 바꾸거나 약하게', lx: '공격력의 110%로 때리고, 상대를 물러나 있던 다른 귀신으로 바꾼다. 바꿀 귀신이 없으면 상대의 다음 공격을 15% 약하게 한다.'},
     nun: {name: '눈 홀리기', el: '', kind: '제어 · 홀림', gap: 7, m: 15, hits: 1, v: {ch: 20}, pow: 9.4, fx: '약하게 때림 · 제 편을 치게 홀림', lx: '공격력의 15%로 때린다. 홀린 상대의 다음 공격은 제 편에게 20%의 힘으로 간다. 혼자면 스스로를 때린다.'},
     gobbul: {name: '고뿔 옮기기', el: '', kind: '제어 · 역병', gap: 5, m: 80, hits: 1, v: {n: 2, dot: 15}, pow: 8, fx: '약하게 때림 · 두 번 앓게 함', lx: '공격력의 80%로 때리고 역병을 남긴다. 움직일 때마다 공격력의 15%로 두 번 아프다.'},
-    heojeom: {name: '허점 짚기', el: '', kind: '제어 · 무르게', gap: 5, m: 105, hits: 1, v: {vuln: 12, n: 2}, pow: 5.3, fx: '때림 · 상대가 더 아파함', lx: '공격력의 105%로 때리고, 두 차례 동안 상대가 받는 피해를 12% 늘린다.'},
+    heojeom: {name: '허점 짚기', el: '', kind: '제어 · 무르게', gap: 5, m: 105, hits: 1, v: {vuln: 12, n: 2}, pow: 5.3, fx: '때림 · 상대가 더 아파함', lx: '공격력의 105%로 때리고, 이번까지 두 차례 동안 상대가 받는 피해를 12% 늘린다.'},
     deotna: {name: '덧나게 하기', el: '', kind: '제어 · 덧내기', gap: 4, m: 108, hits: 1, v: {per: 15, cap: 45}, pow: 4.6, fx: '때림 · 나쁜 상태면 더 아픔', lx: '공격력의 108%로 때린다. 상대의 나쁜 상태 하나마다 15% 더 아프다(45%까지).'},
     humchi: {name: '옷자락 채기', el: '', kind: '제어 · 훔치기', gap: 5, m: 108, hits: 1, v: {steal: 1}, pow: 4.8, fx: '때림 · 이로운 것 하나 지움', lx: '공격력의 108%로 때리고, 상대에게 걸린 이로운 것 하나를 지운다.'}
   };
@@ -2068,7 +2068,7 @@ var GW = (function () {
     B53: '가장 다친 우리 편을 두 번 치료',
     N05: '때림 · 상대를 느리고 약하게',
     N06: '잠깐 덜 아픔 · 혼을 조금 채움',
-    F06: '아주 세게 때림 · 상대를 바꿔 놓음',
+    F06: '아주 세게 때림 · 바꾸거나 약하게',
     F05: '있는 힘껏 때림 · 물러난 상대도 맞음',
     F21: '아주 세게 때림',
     F25: '다음엔 덜 아픔 · 세게 때림',
@@ -2123,12 +2123,12 @@ var GW = (function () {
   var TALE = {
     F21: '방망이로 공격력의 145%로 내리친다.',
     N05: '꽃샘바람으로 때리고, 다음 차례까지 상대의 속도를 25 낮춘다. 상대의 다음 공격도 20% 약하게 한다.',
-    N09: '굴러와 때리고 놀라게 해, 다음 차례까지 상대의 속도를 20 낮추고 두 차례 동안 방어를 10% 낮춘다.',
-    N10: '비바람으로 세게 때리고, 상대를 두 차례 동안 젖게 하고 다음 차례까지 속도를 20 낮춘다.',
+    N09: '굴러와 때리고 놀라게 해, 다음 차례까지 상대의 속도를 20 낮추고 이번까지 두 차례 동안 방어를 10% 낮춘다.',
+    N10: '비바람으로 세게 때리고, 상대를 이번까지 두 차례 동안 젖게 하고 다음 차례까지 속도를 20 낮춘다.',
     B35: '상대의 신발을 훔쳐, 다음 차례까지 상대의 속도를 25 낮춘다.',
-    B47: '상대가 불러낸 것을 쫓아낸다. 없으면 두 차례 동안 상대의 방어를 30% 낮춘다. 이어서 때린다.',
+    B47: '상대가 불러낸 것을 쫓아낸다. 없으면 이번까지 두 차례 동안 상대의 방어를 30% 낮춘다. 이어서 때린다.',
     B37: '방위를 짚어, 상대 쪽에 나오는 귀신의 방어를 20% 낮춘다. 이어서 때린다.',
-    F17: '때리고, 상대 방어의 20%를 두 차례 동안 빼앗아 제 것으로 한다.',
+    F17: '때리고, 상대 방어의 20%를 이번까지 두 차례 동안 빼앗아 제 것으로 한다.',
     N08: '가슴의 불로 아주 세게 때린다. 저도 타서 제 혼을 6% 잃는다.',
     N03: '탈춤으로 홀려 때리고, 상대의 다음 공격을 25% 약하게 한다. 제 혼도 5% 채운다.',
     F16: '나올 때 상대를 겁먹게 한다. 상대의 나쁜 상태 하나마다 공격이 20% 세진다(60%까지).',
@@ -2529,7 +2529,7 @@ var GW = (function () {
       if (b.evade) { var v = b.evade; b.evade = 0; if (b.blind) b.blind = 0; else { miss(st, b); if (v === 2 && !o.react) strike(st, b, a, b.p.m, { kind: 'counter', react: 1, skill: 1 }); return false; } }
       if (S.tok && S.tok.until >= t && !o.react) { c = S.tok; S.tok = null; miss(st, b); if (c.c && up(c.by)) strike(st, c.by, a, c.c, { kind: 'counter', react: 1 }); return false; }
     }
-    if (b.pid === 'B49' && !b.used && o.skill && !o.react) { b.used = 1; miss(st, b); return false; }   // 각귀: 처음 맞는 재주 하나를 막음
+    if (b.pid === 'B49' && (o.skill || o.two) && !o.react && (!b.used || b.wall === st.cn)) { b.used = 1; b.wall = st.cn; miss(st, b); return false; }   // 각귀: 처음 맞는 재주 하나를 막음
     var k = pct / 100, r = rel(a, b); if (!o.react) k *= a.mul;
     if (a.pid === 'B24' && (b.hated || (a.p.self && a.hp <= a.maxHp / 2))) k *= 1 + a.p.up / 100;
     if (st.side[a.side].wetT >= t && a.el === '수') k *= 1 + st.side[a.side].wetV / 100;
@@ -2567,7 +2567,7 @@ var GW = (function () {
   function heal(st, a, b, v, lit) {
     if (!up(b) || b.hp >= b.maxHp || b.noHeal >= st.turn || b.curse > 0) return 0; if (b.healDn >= st.turn) v *= 1 - b.healDnV / 100;
     var n = Math.min(b.maxHp - b.hp, RU.rhe(v)); b.hp += n; say(st, { who: a.side, to: b.side, slot: b.slot, kind: 'heal', amt: n, hp: b.hp }); if (lit) st.ev[st.ev.length - 1].lit = 1;
-    if (b.burnV && b.healDn >= st.turn && b.sick > 0) loss(st, b.burnBy, b, RU.rhe(b.burnBy.atk * b.burnV / 100), 'sick'); return n;
+    if (b.burnV && b.healDn >= st.turn) loss(st, b.burnBy, b, RU.rhe(b.burnBy.atk * b.burnV / 100), 'burn'); return n;
   }
 
   // ── 나쁜 상태. 부적(잡신) · 장승이 막음
@@ -2579,11 +2579,15 @@ var GW = (function () {
   function tokOf(st, k) { var q = st.side[k].tok; return q && q.until >= st.turn ? q : null; }
   function good(st, e) {
     var t = st.turn, l = [], S = st.side[e.side]; if (e.shT >= t && e.sh > 0) l.push('sh'); ['guardUntil', 'gain', 'refl', 'ctr', 'regen'].forEach(function (k) { if (e[k] >= t) l.push(k); });
-    ['evade', 'half', 'hold'].forEach(function (k) { if (e[k]) l.push(k); }); if (tokOf(st, e.side)) l.push('tok'); if (S.ctr && S.ctr.until >= t) l.push('sctr'); return l;
+    ['evade', 'half', 'hold'].forEach(function (k) { if (e[k]) l.push(k); }); if (tokOf(st, e.side)) l.push('tok'); if (S.ctr && S.ctr.until >= t) l.push('sctr'); if (e.liftT >= t) l.push('liftT'); if (e.undy) l.push('undy'); if (S.amu) l.push('amu'); return l;
   }
 
+  // 이로운 것 하나를 지움 · 지금 걸려 있는 나쁜 상태 하나를 털어 냄(이미 끝난 것은 건너뜀)
+  function wipe(st, e, k) { var S = st.side[e.side]; if (k === 'tok') S.tok = null; else if (k === 'sctr') S.ctr = null; else if (k === 'amu') S.amu = null; else e[k] = 0; }
+  function shed(st, u) { return BAD.some(function (k) { var live = ['down', 'steal', 'vuln', 'wet', 'trap', 'healDn', 'slowUntil', 'noHeal'].indexOf(k) >= 0 ? u[k] >= st.turn : !!u[k]; if (live) u[k] = 0; return live; }); }
   // ── 자리 바꿈. 물러날 때 · 나올 때 켜지는 것
   function leave(st, u) {
+    if (u.sick > 0 && u.sickSp === 2 && up(u)) st.side[u.side].pass = { by: u.sickBy, v: u.sickV };
     if (u.hunt >= st.turn && u.huntBy && up(u.huntBy) && up(u) && unit(st, other(u.side)) === u.huntBy) { u.hunt = 0; strike(st, u.huntBy, u, u.huntC, { kind: 'counter', react: 1 }); } Object.assign(u, small());
   }
   function enter(st, k) {
@@ -2591,13 +2595,15 @@ var GW = (function () {
     if (st.mountain && !u.mt && (g = team(st, k).filter(function (x) { return x.pid === 'B50' && up(x); })[0])) { u.mt = 1; shield(st, u, u.maxHp * g.p.sh / 100, g.p.n); }
     if (S.haz >= st.turn && open(st, u)) { u.down = st.turn + 1; u.downV = Math.max(u.downV, S.hazV); note(st, u, 'down'); }
     if (u.pid === 'F16' && u.p.fe && up(e) && open(st, e)) { e.fear = Math.max(2, st.turn + 2); note(st, e, 'fear'); }
-    if (S.pass) { var p = S.pass; S.pass = null; if (!u.sick) plague(st, p.by, u, 1, p.v, 0); } if (S.wetT >= st.turn) u.wet = S.wetT;
+    if (S.pass) { var p = S.pass; S.pass = null; if (!u.sick) plague(st, p.by, u, 1, p.v, 0); } if (st.side[other(k)].wetT >= st.turn && open(st, u)) { u.wet = st.side[other(k)].wetT; note(st, u, 'wet'); }
     if (up(e) && e.pid === 'B25' && e.amb !== st.turn) { e.amb = st.turn; strike(st, e, u, e.p.m, { kind: 'counter', react: 1 }); }
   }
   function swapFoe(st, i, forced) { var u = st.foe; leave(st, u); if (!up(u)) return; st.foe = st.T[i]; st.wave = i; say(st, { who: 'them', kind: 'swap', slot: i, forced: !!forced }); enter(st, 'them'); plan(st, st.moved.them ? st.turn + 1 : st.turn); }   // 탑: 상대의 자리 바꿈. 물러난 귀신의 혼은 그대로
   function swapTo(st, i, forced) { var u = me(st); leave(st, u); if (!up(u)) return; st.on = i; say(st, { who: 'us', kind: 'swap', slot: i, forced: !!forced }); enter(st, 'us'); if (st.T && api.brain) api.brain.look(st); }
   // 억지 교체. 지박령 · 혼자인 상대에게는 안 됨
   function drag(st, u, i) { var e = unit(st, other(u.side)), l; if (!up(e) || e.pid === 'B32') return false; l = benchOf(st, e.side); if (!l.length || !open(st, e)) return false; (e.side === 'us' ? swapTo : swapFoe)(st, i === undefined ? l[Math.floor(RU.rnd(st) * l.length)].slot : i, true); return true; }
+
+  function shove(st, u, e, v) { if (!up(e)) return; if (benchOf(st, e.side).length) drag(st, u); else if (open(st, e)) { e.weak = Math.max(e.weak, v); note(st, e, 'weak'); } }
 
   // ── 67종 재주. go(st, u 쓰는 귀신, p 숫자, e 맞은편). can: 상대가 쓸 만한지(안 쓰면 공격). 늘 켜진 재주(P)는 위의 strike · enter · die와 아래 basic에 있음
   // 하려던 재주를 끊음: 이미 움직였으면 다음 라운드의 것. 상대는 보여 준 일이 공격으로 바뀌고 그 재주는 다시 쉼
@@ -2608,7 +2614,7 @@ var GW = (function () {
   function hit(after) { return { can: yes, go: function (st, u, p, e) { if (sk(st, u, e, p.m) && after) after(st, u, p, e); } }; }
   function doIt(go, can) { return { can: can || yes, go: go }; }
   function all(st, u, p, e) { sk(st, u, e, p.m); benchOf(st, other(u.side)).forEach(function (x) { if (x !== e) sk(st, u, x, p.b, { kind: 'extra' }); }); }
-  var BAD = ['fear', 'down', 'steal', 'vuln', 'wet', 'trap', 'healDn', 'slowUntil', 'weak', 'sick', 'curse'];   // 털어 낼 수 있는 나쁜 상태
+  var BAD = ['fear', 'down', 'steal', 'vuln', 'wet', 'trap', 'healDn', 'slowUntil', 'weak', 'sick', 'curse', 'charm', 'noHeal'];   // 털어 낼 수 있는 나쁜 상태
   var SKILL = {
     // 지금 게임에 나오는 귀신
     SAP: hit(function (st, u, p) { u.guardUntil = on(st, p.n); u.guardV = p.cut; note(st, u, 'guard'); }),                       // 삽살개: 물고 2라운드 덜 아픔
@@ -2629,7 +2635,7 @@ var GW = (function () {
     N05: hit(function (st, u, p, e) { if (!up(e) || !open(st, e)) return; e.slowUntil = st.turn + 1; e.slowV = p.slow; note(st, e, 'slow'); e.weak = Math.max(e.weak, p.weak); note(st, e, 'weak'); }),   // 영등할망: 꽃샘바람으로 때리고 느리게 · 다음 공격을 약하게
     N06: doIt(function (st, u, p) { u.guardUntil = on(st, p.n); u.guardV = p.cut; note(st, u, 'guard'); heal(st, u, u, u.maxHp * p.heal / 100); }),   // 터주신: 터를 다져 덜 아프고 혼을 조금. 이어서 하는 기본 공격은 p.r
     // 5장의 새 귀신 둘. 부품은 모두 있던 것
-    N07: doIt(function (st, u, p) { ['fear', 'down', 'steal', 'vuln', 'wet', 'trap', 'healDn', 'slowUntil', 'weak', 'sick', 'curse'].forEach(function (k) { u[k] = 0; }); shield(st, u, u.maxHp * p.sh / 100, p.n); }),   // 제웅: 나쁜 상태를 모두 털고 보호막. 이어서 하는 기본 공격은 p.r
+    N07: doIt(function (st, u, p) { BAD.forEach(function (k) { u[k] = 0; }); shield(st, u, u.maxHp * p.sh / 100, p.n); }),   // 제웅: 나쁜 상태를 모두 털고 보호막. 이어서 하는 기본 공격은 p.r
     N09: hit(function (st, u, p, e) { if (!up(e) || !open(st, e)) return; e.slowUntil = st.turn + 1; e.slowV = p.slow; note(st, e, 'slow'); e.downV = e.down >= st.turn ? Math.max(e.downV, p.down) : p.down; e.down = Math.max(e.down, st.turn + p.n - 1); note(st, e, 'down'); }),   // 달걀귀신: 굴러와 때리고 느리고 덜 단단하게(막는 것 하나에 둘 다 막힘)
     // 6장의 새 귀신 셋. 부품은 모두 있던 것
     N10: hit(function (st, u, p, e) { if (!up(e)) return; wetIt(st, e, p.wet); if (open(st, e)) { e.slowUntil = st.turn + 1; e.slowV = p.slow; note(st, e, 'slow'); } }),   // 청룡: 비바람으로 때리고 젖고 느리게
@@ -2638,24 +2644,24 @@ var GW = (function () {
     // 7장의 새 귀신 넷. 부품은 모두 있던 것
     N13: doIt(function (st, u, p, e) { sk(st, u, e, p.m); sk(st, u, e, p.m); }),   // 죽엽군: 댓잎 병사들이 두 번 때림
     N14: doIt(function (st, u, p, e) { sk(st, u, e, p.m, { pierce: 1 }); }),   // 용마: 붙들기와 보호막을 뚫고 때림
-    N15: doIt(function (st, u, p) { ['fear', 'down', 'steal', 'vuln', 'wet', 'trap', 'healDn', 'slowUntil', 'weak', 'sick', 'curse'].some(function (k) { if (!u[k]) return false; u[k] = 0; return true; }); shield(st, u, u.maxHp * p.sh / 100, p.n); }),   // 군웅신: 나쁜 상태 하나를 털고 보호막. 이어서 하는 기본 공격은 p.r
+    N15: doIt(function (st, u, p) { shed(st, u); shield(st, u, u.maxHp * p.sh / 100, p.n); }),   // 군웅신: 나쁜 상태 하나를 털고 보호막. 이어서 하는 기본 공격은 p.r
     N16: hit(function (st, u, p, e) { if (up(e) && open(st, e)) { e.vuln = on(st, p.n); e.vulnV = Math.max(e.vulnV, p.up); note(st, e, 'vuln'); } }),   // 주작: 불길로 때리고 더 아프게
     // 8장의 새 귀신 넷
-    N17: doIt(function (st, u, p, e) { var S = st.side[e.side], had = good(st, e).length; if (had) { ['evade', 'half', 'hold', 'sh', 'shT', 'guardUntil', 'gain', 'gainV', 'refl', 'ctr', 'regen'].forEach(function (k) { e[k] = k === 'hold' ? false : 0; }); S.tok = S.ctr = null; note(st, e, 'strip'); } if (S.rally) S.rally = null; sk(st, u, e, p.m); }),   // 삼목대왕: 이로운 것을 모두 지우고 때림
+    N17: doIt(function (st, u, p, e) { var S = st.side[e.side], had = good(st, e).length; if (had) { ['evade', 'half', 'hold', 'sh', 'shT', 'guardUntil', 'gain', 'gainV', 'refl', 'ctr', 'regen'].forEach(function (k) { e[k] = k === 'hold' ? false : 0; }); e.liftT = e.undy = 0; S.tok = S.ctr = S.amu = null; note(st, e, 'strip'); } if (S.rally) S.rally = null; sk(st, u, e, p.m); }),   // 삼목대왕: 이로운 것을 모두 지우고 때림
     N18: hit(function (st, u, p, e) { if (up(e) && open(st, e)) { e.trap = on(st, p.n); note(st, e, 'trap'); } }),   // 강림도령: 때리고 못 바꾸게
     N19: hit(function (st, u, p) { if (up(u)) heal(st, u, u, st.real * p.h / 100); }),   // 불개: 때리고 준 피해의 일부만큼 제 혼을 채움
     N20: doIt(function (st, u, p) { st.side[u.side].rally = { until: on(st, p.n), v: p.up }; note(st, u, 'rally'); }),   // 귀왕: 우리 모두의 공격을 올림(겹쳐 쌓이지 않고 다시 셈). 이어서 하는 기본 공격은 p.r
     // 다음 장들의 귀신
     B01: doIt(function (st, u, p, e) { if (open(st, e)) { e.healDn = on(st, p.n); e.healDnV = Math.max(e.healDnV, p.heal); e.burnV = p.burn; e.burnBy = u; } }),
     B04: hit(function (st, u, p, e) { if (!up(e)) return; if (benchOf(st, e.side).length) drag(st, u); else wetIt(st, e, p.wet); }),
-    B06: doIt(function (st, u, p, e) { var a = benchOf(st, u.side).sort(function (x, y) { return y.atk - x.atk; })[0] || u; a.mul = 1; sk(st, a, e, p.m); }),
+    B06: doIt(function (st, u, p, e) { var a = benchOf(st, u.side).sort(function (x, y) { return y.atk - x.atk; })[0] || u, was = a.mul; a.mul = u.mul; sk(st, a, e, p.m); a.mul = was; }),
     B08: doIt(function (st, u, p, e) { stun(st, e); }),
-    B16: doIt(function (st, u, p, e) { var l = good(st, e); if (!l.length) return; if (l[0] === 'tok') st.side[e.side].tok = null; else if (l[0] === 'sctr') st.side[e.side].ctr = null; else e[l[0]] = 0; heal(st, u, u, u.maxHp * p.heal / 100); }),
+    B16: doIt(function (st, u, p, e) { var l = good(st, e); if (!l.length) return; wipe(st, e, l[0]); heal(st, u, u, u.maxHp * p.heal / 100); }),
     B17: doIt(function (st, u) { u.evade = 1; note(st, u, 'evade'); }),
     B22: doIt(function (st, u, p, e) { var l = benchOf(st, e.side), w = l.length ? hurtest(l) : null; sk(st, u, w && rate(w) < 0.5 ? w : e, p.m, { pierce: 1 }); }),
     B26: hit(function (st, u, p, e) { if (open(st, e)) { e.trap = on(st, p.n); note(st, e, 'trap'); } }),
     B28: hit(function (st, u, p, e) { if (open(st, e)) { e.weak = Math.max(e.weak, p.weak); note(st, e, 'weak'); } }),
-    B33: doIt(function (st, u) { if (!bad(st, u)) { st.side[u.side].amu = u; return; } ['fear', 'down', 'steal', 'vuln', 'wet', 'trap', 'healDn', 'slowUntil', 'weak', 'sick', 'curse'].some(function (k) { if (!u[k]) return false; u[k] = 0; return true; }); }),
+    B33: doIt(function (st, u) { if (!shed(st, u)) st.side[u.side].amu = u; }),
     B37: doIt(function (st, u, p, e) { var S = st.side[e.side]; S.haz = on(st, p.n + 1); S.hazV = p.down; S.hazBy = u; if (p.now) weaken(st, e, p.down, 2); }),
     B39: doIt(function (st, u, p) { st.side[u.side].tok = { until: on(st, p.n), by: u, c: 0 }; }, function (st, u) { return !tokOf(st, u.side); }),
     B43: doIt(function (st, u, p, e) { e.evade = 0; if (open(st, e)) { e.vuln = on(st, p.n); e.vulnV = p.up; note(st, e, 'vuln'); } }),
@@ -2670,14 +2676,14 @@ var GW = (function () {
     F03: doIt(function (st, u, p, e) { all(st, u, p, e); if (st.night) sk(st, u, e, p.night, { kind: 'extra' }); }),
     F04: doIt(function (st, u, p, e) { var a = sk(st, u, e, p.m), b = sk(st, u, e, p.m); if (a || b) weaken(st, e, p.down, p.n); }),
     F05: doIt(all),
-    F06: doIt(function (st, u, p, e) { if (sk(st, u, e, p.m, { pierce: 1 })) drag(st, u); }),
+    F06: doIt(function (st, u, p, e) { if (sk(st, u, e, p.m, { pierce: 1 })) shove(st, u, e, p.alone); }),
     F07: doIt(function (st, u, p, e) { hush(st, e); if (open(st, e)) { e.slowUntil = st.turn + 1; e.slowV = p.slow; e.fear = 1; note(st, e, 'fear'); } }),
     F08: doIt(function (st, u, p, e) {
       sk(st, u, e, p.m); var S = st.side[u.side]; if (u.used || S.rev) return; var x = team(st, u.side).filter(function (y) { return !up(y) && !y.captured && !y.rev && !y.noRev; }).sort(function (a, b) { return b.atk * b.maxHp - a.atk * a.maxHp; })[0];
       if (x) { u.used = 1; S.rev = 1; x.rev = 1; x.hp = RU.rhe(x.maxHp * p.rev / 100); say(st, { who: u.side, to: x.side, slot: x.slot, kind: 'heal', amt: x.hp, hp: x.hp }); }
     }),
     F09: doIt(function (st, u, p, e) { var w = e.wet >= st.turn; if (sk(st, u, e, p.m) && w && up(e)) { e.wet = 0; sk(st, u, e, p.w, { kind: 'extra' }); } }),
-    F10: doIt(function (st, u, p, e) { wetIt(st, e, p.n); var S = st.side[u.side]; S.wetV = p.up; S.wetT = on(st, p.n + 1); }),
+    F10: doIt(function (st, u, p, e) { wetIt(st, e, p.n); var S = st.side[u.side]; S.wetV = p.up; S.wetT = on(st, p.n); }),
     F11: hit(function (st, u, p, e) { if (open(st, e)) { e.trap = on(st, p.n); e.noHeal = on(st, p.n); note(st, e, 'trap'); } }),
     F12: hit(function (st, u, p, e) { if (up(e) && e.hp <= e.maxHp * p.ex / 100) loss(st, u, e, e.hp, 'back', 1); }),
     F13: doIt(function (st, u, p, e) { if (open(st, e)) { e.charm = 1; e.chV = p.ch; note(st, e, 'charm'); } }),
@@ -2708,7 +2714,7 @@ var GW = (function () {
     if (u.pid === 'B40' && up(u) && up(e) && (team(st, u.side).some(function (o) { return o !== u && o.id === u.id && up(o); }) || (q && q.jab))) strike(st, u, e, u.p.m, { kind: 'extra', basic: 1 }); u.mul = 1;
   }
   // 회생부: 움직인 뒤에 혼이 조금 참(저주나 회복을 막는 재주에 걸리면 안 참). 역병: 움직인 뒤에 아픔 (쉬었거나 상대가 이미 쓰러졌으면 없음)
-  function tick(st, u) { if (u.id === 'B46' && u.p.me && up(u)) heal(st, u, u, u.maxHp * u.p.me / 100); if (u.am === '회생' && up(u)) heal(st, u, u, u.maxHp * AM.regen / 100, 1); if (u.sick > 0 && up(u) && up(unit(st, other(u.side)))) { u.sick--; loss(st, u.sickBy, u, RU.rhe(u.sickV), 'sick'); if (!u.sick) u.imm = st.turn + 1; } }
+  function tick(st, u) { if (u.pid === 'B46' && u.p.me && up(u)) heal(st, u, u, u.maxHp * u.p.me / 100); if (u.am === '회생' && up(u)) heal(st, u, u, u.maxHp * AM.regen / 100, 1); if (u.sick > 0 && up(u) && up(unit(st, other(u.side)))) { u.sick--; loss(st, u.sickBy, u, RU.rhe(u.sickV), 'sick'); if (!u.sick) u.imm = st.turn + 1; } }
 
   // ── 오행 재주(el2: 물려받았으면 부모의 속성. 상성은 언제나 제 속성 el로 셈. 레벨 5부터, 원래 재주와 따로 셈). 기본 공격처럼 셈: 홀림 · 겁 · 잡귀의 한 번 더가 그대로 걸리고, 각귀의 '처음 맞는 재주 막기'는 안 쓰임
   function has2(u) { return u.kit ? u.kit.some(isEl) : u.lv >= LV.two.at && !!LV.two[u.el2] && OPT.two; }
@@ -2730,7 +2736,7 @@ var GW = (function () {
   function best(st, u) { for (var i = 0; i < u.kit.length; i++) if (canKit(st, u, i) && fit(st, u, u.kit[i].k)) return i; return -1; }
   // 함께 쓰는 기술 하나. 제게 거는 것 → 때림(기본 공격처럼 셈: 홀림 · 겁이 그대로 걸림) → 맞은 상대에게 거는 것. 속성 기술은 각귀의 '처음 맞는 재주 막기'를 안 쓰게 함(앞 판의 오행 재주와 같음)
   function cast(st, u, id) {
-    var q = KT.S[id], v = q.v, e = unit(st, other(u.side)), S = st.side[u.side], pct = q.m, ok = false, got = 0, i, l; if (u.charm) return basic(st, u);
+    var q = KT.S[id], v = q.v, e = unit(st, other(u.side)), S = st.side[u.side], pct = q.m, ok = false, got = 0, i, l; if (u.charm && !v.clean) return basic(st, u);
     if (v.clean) BAD.forEach(function (k) { u[k] = 0; }); if (v.salt) S.amu = u; if (v.undy) { u.undy = 1; note(st, u, 'guard'); } if (v.sh) shield(st, u, u.maxHp * v.sh / 100, v.n); if (v.tok) S.tok = { until: on(st, v.tok), by: u, c: 0 };
     if (v.c) { u.ctr = on(st, v.n); u.ctrC = v.c; } if (v.refl) { u.refl = on(st, v.n); u.reflP = { back: v.refl, cap: v.cap }; } if (v.ev) { u.evade = 1; note(st, u, 'evade'); } if (v.regen) { u.regen = on(st, v.n); u.regV = v.regen; } if (v.ally) { l = hurtest(mates(st, u)); heal(st, u, l, l.maxHp * v.ally / 100); }
     if (v.lift) { u.liftT = on(st, v.n); u.liftV = v.lift; note(st, u, 'lift'); } if (v.cut && !q.el) guard(st, u, v); if (!up(e)) return;
@@ -2744,19 +2750,19 @@ var GW = (function () {
       if (v.wet) wetIt(st, e, v.wet); if (v.dot) plague(st, u, e, v.n, u.atk * v.dot / 100, 0); if (v.sil) { hush(st, e); note(st, e, 'sil'); } if (v.steal) strip(st, e); if (v.down) weaken(st, e, v.down, v.n);
       if ((v.trap || v.hd || v.slow || v.weak || v.vuln || v.ch) && open(st, e)) {
         if (v.trap) { e.trap = Math.max(e.trap, st.turn + v.trap); note(st, e, 'trap'); } if (v.hd) { e.healDnV = e.healDn >= st.turn ? Math.max(e.healDnV, v.hd) : v.hd; e.healDn = Math.max(e.healDn, on(st, v.n)); note(st, e, 'healDn'); } if (v.slow) { e.slowUntil = st.turn + 1; e.slowV = v.slow; note(st, e, 'slow'); }
-        if (v.weak) { e.weak = Math.max(e.weak, v.weak); note(st, e, 'weak'); } if (v.vuln) { e.vulnV = e.vuln >= st.turn ? Math.max(e.vulnV, v.vuln) : v.vuln; e.vuln = Math.max(e.vuln, on(st, v.n)); note(st, e, 'vuln'); } if (v.ch) { e.charm = 1; e.chV = v.ch; note(st, e, 'charm'); }
+        if (v.weak) { e.weak = Math.max(e.weak, v.weak); note(st, e, 'weak'); } if (v.vuln) { e.vulnV = e.vuln >= st.turn ? Math.max(e.vulnV, v.vuln) : v.vuln; e.vuln = Math.max(e.vuln, on(st, v.n)); note(st, e, 'vuln'); } if (v.ch) { e.charm = 2; e.chV = v.ch; note(st, e, 'charm'); }
       }
       if (v.ex && e.hp <= e.maxHp * v.ex / 100) loss(st, u, e, e.hp, 'back', 1);
-      if (u.pid === 'B40' && up(u) && up(e) && team(st, u.side).some(function (o) { return o !== u && o.id === u.id && up(o); })) strike(st, u, e, u.p.m, { kind: 'extra', basic: 1 }); if (v.drag && up(e)) drag(st, u);
+      if (u.pid === 'B40' && up(u) && up(e) && team(st, u.side).some(function (o) { return o !== u && o.id === u.id && up(o); })) strike(st, u, e, u.p.m, { kind: 'extra', basic: 1 }); if (v.drag && up(e)) shove(st, u, e, v.alone);
     }
     u.mul = 1; if (v.pass && up(u) && (u.side === 'us' || st.T) && benchOf(st, u.side).length) { st.pivot = true; st.push = v.pass; if (st.T) st.pk = u.side; }
   }
   function guard(st, u, v) { if (u.guardUntil >= st.turn && u.guardV > v.cut) return; u.guardV = v.cut; u.guardUntil = on(st, v.n); note(st, u, 'guard'); }   // 이미 더 센 방비가 있으면 그대로 둠
-  function strip(st, e) { var l = good(st, e); if (!l.length) return false; if (l[0] === 'tok') st.side[e.side].tok = null; else if (l[0] === 'sctr') st.side[e.side].ctr = null; else e[l[0]] = 0; note(st, e, 'steal'); return true; }   // 이로운 것 하나 지움
+  function strip(st, e) { var l = good(st, e); if (!l.length) return false; wipe(st, e, l[0]); note(st, e, 'steal'); return true; }   // 이로운 것 하나 지움
   // 기술 칸 하나를 씀
   function fire(st, u, i) {
     var q = u.kit[i], g, p; if (u.sil === st.turn) { rest(st, q); return basic(st, u); } rest(st, q); st.kit = q.k; if (!KT.isOwn(q.k)) { cast(st, u, q.k); return; }
-    g = q.k.slice(1); p = ST.ghosts[g].p; u.mul = gear(u, 1); if (p.m) u.weak = u.push = 0; SKILL[g].go(st, u, p, unit(st, other(u.side))); u.mul = 1; if (!st.ev.length) say(st, { who: u.side, kind: 'cast' }); if (p.r && up(u)) basic(st, u, p.r);
+    g = q.k.slice(1); p = ST.ghosts[g].p; if (u.charm === 2 && (p.m || p.r) && g !== 'N07') return basic(st, u); u.mul = gear(u, 1); if (p.m) u.weak = u.push = 0; SKILL[g].go(st, u, p, unit(st, other(u.side))); u.mul = 1; if (!st.ev.length) say(st, { who: u.side, kind: 'cast' }); if (p.r && up(u)) basic(st, u, p.r);
   }
 
   // ── 싸움 열기. us: [{id, hp, n, lv}] 함께 가는 차례대로(다섯까지), 혼이 남은 맨 앞이 먼저 나감. foe: 귀신 종류 하나, 또는 이어서 나올 차례대로 여럿(큰 무덤)
@@ -2841,12 +2847,12 @@ var GW = (function () {
   function act(st, cmd) {
     var k = current(st); if (!k || st.pivot) return []; var u = unit(st, k), a = u.stun ? 'rest' : k === 'them' ? (u.cut ? 'rest' : u.intent) : cmd && cmd.act; st.ev = [];   // 짓눌렸으면 무엇을 고르든 한 번 쉼
     if (a === 'item') { if (k !== 'us' || !canItem(st, cmd.item, cmd.to)) return []; st.moved.us = true; u.hold = false; useItem(st, cmd.item, cmd.to); check(st); close(st); return st.ev; }
-    if (a === 'swap') { if (k !== 'us' || !canSwap(st, cmd.to)) return []; if (u.sick > 0 && u.sickSp === 2) st.side.us.pass = { by: u.sickBy, v: u.sickV }; if (OPT.swapCostsTurn) st.moved.us = true; u.hold = false; swapTo(st, cmd.to); check(st); close(st); return st.ev; }
-    if (a === 'swap2') { if (canSwapFoe(st, u.to)) { if (u.sick > 0 && u.sickSp === 2) st.side.them.pass = { by: u.sickBy, v: u.sickV }; st.moved.them = true; u.hold = false; swapFoe(st, u.to); check(st); close(st); return st.ev; } a = 'attack'; }
+    if (a === 'swap') { if (k !== 'us' || !canSwap(st, cmd.to)) return []; if (OPT.swapCostsTurn) st.moved.us = true; u.hold = false; swapTo(st, cmd.to); check(st); close(st); return st.ev; }
+    if (a === 'swap2') { if (canSwapFoe(st, u.to)) { st.moved.them = true; u.hold = false; swapFoe(st, u.to); check(st); close(st); return st.ev; } a = 'attack'; }
     var ki = -1; if (u.kit && a !== 'rest') { if (k === 'them') { if (a !== 'attack') ki = u.ik; } else if (a === 'kit') ki = canKit(st, u, cmd.i) ? cmd.i : -1; else if (a === 'skill' || a === 'skill2') ki = find(st, u, a === 'skill2' ? 1 : 0); if (ki >= 0) a = 'kit'; else if (a !== 'hold') a = 'attack'; }
     if (k === 'us' && a !== 'rest' && a !== 'kit' && (['attack', 'skill', 'skill2', 'hold'].indexOf(a) < 0 || (a === 'skill' && !canSkill(st, u)) || (a === 'skill2' && !can2(st, u)))) a = 'attack';
     var snap = st.T && k === 'us' && a === 'kit' && st.snaps > 0 && !u.cutUsed && st.snapped !== st.turn && api.brain && api.brain.snap(st, u, ki); if (snap) { st.snaps--; st.snapped = st.turn; u.cutUsed = true; rest(st, u.kit[ki]); say(st, { who: 'them', to: 'us', slot: u.slot, kind: 'snap', k: u.kit[ki].k }); a = 'rest'; }   // 탑: 상대도 사진으로 재주를 끊음(한 귀신에 한 번)
-    st.moved[k] = true; u.hold = false; st.kit = '';   // 붙들기는 제 다음 차례까지
+    st.moved[k] = true; u.hold = false; st.kit = ''; st.cn = (st.cn || 0) + 1;   // 붙들기는 제 다음 차례까지
     if (a === 'rest') { say(st, { who: k, kind: 'rest', stun: u.stun }); u.stun = false; }
     else if (a === 'hold') { u.hold = true; st.holdBonus = true; say(st, { who: k, kind: 'hold' }); tick(st, u); }
     else {
@@ -3999,7 +4005,7 @@ ENDING.ch4 = [
   add('skill', { B33: '부적 붙이기', B28: '헛소리', B16: '집어삼키기', F21: '뚝딱', B47: '귀신 쫓기', B53: '돌보기', N05: '꽃샘바람', N06: '터 다지기', F06: '날려 버리기', F05: '무너뜨리기', F25: '점괘', F19: '되받아치기', F29: '게걸들기' });
   add('skillSub', { B33: '나쁜 상태 막기', B28: '상대 약하게', B16: '좋은 상태 삼킴', F21: '아주 세게', B47: '덜 단단하게', B53: '혼을 돌봄', N05: '느리고 약하게', N06: '덜 아프고 회복', F06: '상대를 바꿈', F05: '모두 때림', F25: '덜 아프게', F19: '맞으면 되받음', F29: '때리고 채움' });
   add('attack', { B33: '지팡이질', B28: '소매 치기', B16: '물기', F21: '후려치기', B47: '칼 휘두르기', B53: '꽃가지 치기', N05: '바람 치기', N06: '밀치기', F06: '돌 던지기', F05: '내려찍기', F25: '방울 치기', F19: '창 찌르기', F29: '할퀴기' });
-  add('brief', { B33: '나쁜 상태를 털거나 부적으로 막고, 이어서 때린다', B28: '때리고 상대의 다음 공격을 35% 약하게 한다', B16: '상대의 이로운 것을 삼켜 혼을 채우고, 이어서 때린다', F21: '방망이로 아주 세게 내리친다', B47: '불러낸 것을 쫓거나 덜 단단하게 하고, 이어서 때린다', B53: '가장 다친 귀신의 혼을 두 라운드 동안 채운다', N05: '때리고 상대를 느리고 약하게 한다', N06: '두 라운드 덜 아프고 혼을 조금 채운다', F06: '세게 때리고 상대를 물러나 있던 귀신으로 바꾼다', F05: '물러나 있는 상대까지 모두 세게 때린다', F25: '피하기를 풀고 다음 공격을 덜 아프게 받는다', F19: '맞으면 되받아치는 자세를 두 라운드 잡는다', F29: '세게 때리고 준 피해만큼 제 혼을 채운다' });
+  add('brief', { B33: '나쁜 상태를 털거나 부적으로 막고, 이어서 때린다', B28: '때리고 상대의 다음 공격을 35% 약하게 한다', B16: '상대의 이로운 것을 삼켜 혼을 채우고, 이어서 때린다', F21: '방망이로 아주 세게 내리친다', B47: '불러낸 것을 쫓거나 덜 단단하게 하고, 이어서 때린다', B53: '가장 다친 귀신의 혼을 두 라운드 동안 채운다', N05: '때리고 상대를 느리고 약하게 한다', N06: '두 라운드 덜 아프고 혼을 조금 채운다', F06: '세게 때리고 상대를 바꾼다. 혼자면 약하게 한다', F05: '물러나 있는 상대까지 모두 세게 때린다', F25: '피하기를 풀고 다음 공격을 덜 아프게 받는다', F19: '맞으면 되받아치는 자세를 두 라운드 잡는다', F29: '세게 때리고 준 피해만큼 제 혼을 채운다' });
   add('plan', { B28: '헛소리', B16: '집어삼키기', B33: '부적 붙이기', F21: '뚝딱' });
   add('moment', { B33: '잡신이 쏟아질 뻔한 짐을 추스를 때를 찍으세요', B28: '허주의 가면이 벗겨져 다시 쓸 때를 찍으세요', B16: '영노가 크게 벌린 입을 다물 때를 찍으세요', F21: '도깨비왕이 방망이를 어깨에 걸치고 웃을 때를 찍으세요' });
 })();
@@ -8227,7 +8233,7 @@ class FightScene extends StageScene {
   step(i, k) {
     const e = this.res.seq[i].e, f = {}, fx = this.fx = { [e.who]: f }, a = this.P[e.who], b = e.to && this.P[e.to], M = this.M, out = this.P.us.x + 60;
     if (e.kind === 'hold') { f.brace = 1; return this.land(i); } if (['rest', 'miss', 'cast', 'note'].indexOf(e.kind) >= 0) return this.land(i); if (e.kind === 'heal') { f.skill = 1; if (k >= 0.5) this.land(i); return; }
-    if (['sick', 'curse', 'back'].indexOf(e.kind) >= 0) { f.hurt = k > 0.25 && k < 0.6 ? 1 : 0; if (k >= 0.25) this.land(i); return; }
+    if (['sick', 'curse', 'back', 'burn'].indexOf(e.kind) >= 0) { f.hurt = k > 0.25 && k < 0.6 ? 1 : 0; if (k >= 0.25) this.land(i); return; }
     if (e.kind === 'snap') { this.snapFx(k); if (k >= 0.4) this.land(i); return; }
     if (e.kind === 'swap' || e.kind === 'in') { const m = e.kind === 'swap' ? 0.4 : 0.02, way = e.who === 'them' ? this.P.them.x - M.bw - 60 : out; if (k < m) f.o = [-way * k / m, 0]; else { this.land(i); f.o = [-way * (1 - GW.ease((k - m) / (1 - m))), 0]; } return; }   // 나와 있던 귀신은 왼쪽으로 물러나고 새 귀신이 들어옴
     // 상대 곁까지 달려가 몸이 닿은 때 때리고, 잠깐 머물렀다 제자리로
@@ -8242,6 +8248,7 @@ class FightScene extends StageScene {
     if (S.T && e.who === 'them' && (e.kind === 'swap' || e.kind === 'in')) { this.newcomer('them'); this.hud(true); return this.tip('상대 ' + n + ' — 나왔다'); }
     if (e.kind === 'swap' || e.kind === 'in') { this.newcomer(); this.hud(true); return this.tip(n + ' No.' + S.us[e.slot].n + ' — 나왔다'); } if (e.kind === 'hold') { Snd.brace(); this.hud(true); return this.tip(n + ' 붙들기 — 다음 차례까지 피해 절반'); } if (e.kind === 'rest') { this.hud(true); return this.tip(n + (e.stun ? ' — 짓눌려 움직이지 못함' : ' — 재주가 끊겨 쉼')); }
     const said = () => (e.notes || []).forEach(q => { const f = FT.note[q.tag]; if (f) this.tip(f(q.to === 'us' ? S.us[q.slot].name : S.T ? S.T[q.slot].name : S.foe.name, this.unit(e.who).id, S.kit)); }); if (['miss', 'cast', 'note'].indexOf(e.kind) >= 0) { this.hud(true); return said(); } if (e.kind === 'curse' || e.kind === 'back' || (bench && e.dmg)) { if (bench) this.tip((away ? '상대 ' : '') + B[e.slot].name + ' — 혼 −' + e.dmg); else this.pop(e.to, e.dmg, '#d8584a'); return this.hud(true); }
+    if (e.kind === 'burn') { Snd.miss(); this.pop(e.to, e.dmg, '#f0a070'); this.hud(true); return this.tip(n + ' — 채운 혼이 타서 −' + e.dmg); }
     if (e.kind === 'sick') { Snd.miss(); this.pop(e.to, e.dmg, '#a9c98a'); this.hud(true); return this.tip(n + ' — 역병으로 혼 −' + e.dmg); }
     if (e.item) { if (e.item === 'bell') Snd.bell(); else Snd.slot(); if (!bench) this.pop(e.to, e.amt, '#9fd08a'); this.hud(true); return this.tip(e.item === 'bell' ? '혼불이 돌아왔다 — ' + S.us[e.slot].name + ' ' + e.hp : '약과를 먹였다 — ' + S.us[e.slot].name + ' +' + e.amt); }
     if (e.kind === 'heal') { Snd.slot(); if (bench) this.tip(away ? '상대 ' + B[e.slot].name + ' — 혼 +' + e.amt : S.us[e.slot].name + ' No.' + S.us[e.slot].n + ' — 혼 +' + e.amt); else this.pop(e.to, e.amt, '#9fd08a'); return this.hud(true); }
@@ -8985,7 +8992,9 @@ var SK = {
 // 싸움의 한 바퀴는 어디서나 '차례'로 부름(글마다 라운드와 섞여 있던 것)
 Object.assign(FT.skillSub, { SAP: '잠깐 덜 아픔', B42: '다친 편 치료', N02: '보호막 두름', F26: '되돌려 줌', N09: '느리고 무르게' });   // 나무패의 숫자를 말로
 Object.keys(SKILLS.TALE).forEach(g => { if (DATA.GHOST[g]) DATA.GHOST[g].skill = SKILLS.TALE[g]; });
-{ const one = t => t.replace(/라운드/g, '차례'); Object.keys(DATA.GHOST).forEach(g => { const G = DATA.GHOST[g]; if (typeof G.skill === 'string' && /라운드/.test(G.skill)) G.skill = one(G.skill); }); Object.keys(FT.brief).forEach(g => { FT.brief[g] = one(FT.brief[g]); }); }
+// 상대가 하나뿐인 싸움에서 비는 효과는 글에서 밝힘
+const MANY = { F18: '상대가 혼자면 그대로 때린다.', B26: '못 바꾸게 하는 힘은 상대가 여럿일 때만 듣는다.', N18: '못 바꾸게 하는 힘은 상대가 여럿일 때만 듣는다.', F24: '못 바꾸게 하는 힘은 상대가 여럿일 때만 듣는다.', F11: '그동안 보호막도 못 두른다. 못 바꾸게 하는 힘은 상대가 여럿일 때만 듣는다.', F27: '등 치기는 상대가 여럿일 때만 듣는다.', F28: '옮는 것은 상대가 여럿일 때만이다.', F03: '상대가 혼자면 그 하나만 맞는다.', F05: '상대가 혼자면 그 하나만 맞는다.', F30: '이름 적기는 상대가 여럿일 때만 듣는다.' };
+{ const one = t => t.replace(/라운드/g, '차례').replace(/(이번까지 )?(두|세|네) 차례 동안/g, '이번까지 $2 차례 동안'); Object.keys(DATA.GHOST).forEach(g => { const G = DATA.GHOST[g]; if (typeof G.skill === 'string' && !/^늘/.test(G.skill)) G.skill = one(G.skill) + (MANY[g] ? ' ' + MANY[g] : ''); }); Object.keys(FT.brief).forEach(g => { FT.brief[g] = one(FT.brief[g]); }); }
 // 물건 도감: 겹칠 때 물려주는 기술을 쓰는 곳에 덧붙임
 Object.keys(SKILLS.ITEM).forEach(k => { const I = DATA.ITEMS[k]; if (I && typeof I.use === 'string' && I.use.indexOf('물려') < 0) I.use += ' · 겹칠 때 기술 "' + SKILLS.S[SKILLS.ITEM[k]].name + '"을(를) 물려줌'.replace('을(를)', GW.josa(SKILLS.S[SKILLS.ITEM[k]].name, '을', '를').slice(-1)); });
 FT.note.lift = n => n + ' — 힘이 솟는다'; FT.note.push = n => n + ' — 등을 떠밀려 힘이 붙었다'; FT.note.undy = n => n + ' — 이를 악물고 버텼다'; FT.note.healDn = n => n + ' — 혼이 덜 찬다'; FT.note.steal = n => n + ' — 이로운 기운을 빼앗겼다'; FT.note.slow = (n, by, k) => (k === '@B35' ? '신발을 빼앗겼다 — ' + n + '의 다음 차례 느려짐' : n + ' — 다음 차례 느려짐');   // 신발은 야광귀의 기술을 쓴 때만(물려받은 귀신이 써도)
