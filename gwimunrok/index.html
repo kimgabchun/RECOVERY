@@ -238,7 +238,7 @@ var GW = (function () {
   // 불러온 저장으로 처음부터 다시 들어감 (어디에 있었든 장면을 모두 닫고)
   G.restart = function (s, asked) {
     WHO.take(s, G.s); if (!asked && !HOMES.has(s)) { var st = G.sc('Settings'); if (st.isOpen) { st.onClose = null; st.shut(); } } if (!asked) return WHO.need(s, function (q) { G.restart(q, true); });   // 이름과 고장이 없는 저장이면 지금 것을 이어받고, 그것도 없으면 먼저 물음
-    ['Settings', 'Shop', 'Show', 'Grow', 'Todo', 'Guide', 'Photo', 'Card', 'Book', 'Opening', 'Who', 'Lid', 'Camera', 'Fight', 'Tower', 'Ui', 'Map', 'Title'].forEach(function (k) { var c = G.sc(k); if (!c.isOpen) return; G.game.scene.resume(k); c.scene.setVisible(true); if (c.sc && c.sc.destroy) { c.sc.destroy(); c.sc = null; } if (k !== 'Map' && k !== 'Ui') UI.clear(c); G.closeScene(c); });
+    ['Settings', 'Shop', 'Show', 'Grow', 'Todo', 'Guide', 'Photo', 'Skill', 'Party', 'Card', 'Book', 'Opening', 'Who', 'Lid', 'Camera', 'Fight', 'Tower', 'Ui', 'Map', 'Title'].forEach(function (k) { var c = G.sc(k); if (!c.isOpen) return; G.game.scene.resume(k); c.scene.setVisible(true); if (c.sc && c.sc.destroy) { c.sc.destroy(); c.sc = null; } if (k !== 'Map' && k !== 'Ui') UI.clear(c); G.closeScene(c); });
     G.pause('settings', false); G.busy = false; WORLD.reset(); WORLD.enter(s); WORLD.save(); G.sc('Ui').toast('저장을 불러왔어요');
   };
 
@@ -2116,7 +2116,7 @@ var GW = (function () {
     F03: '아주 세게 때림 · 물러난 상대도 맞음',
     F22: '저주를 걸어 두 번 아프게 함',
     F07: '상대 재주를 끊고 세게 때림',
-    F08: '아주 세게 때림 · 쓰러진 편을 일으킴',
+    F08: '아주 세게 때림 · 편을 일으킴',
     F30: '아주 세게 때림 · 못 일어나게 함'
   };
   // 바꿔 쓴 긴 글
@@ -2361,7 +2361,7 @@ var GW = (function () {
 
   // ── 저장 읽기: 이상한 값이 와도 멈추지 않게 칸마다 다시 맞춤. 판 2(종류마다 한 마리 + 장수 cnt)는 개체로 바꿔 읽음
   // 단추 자리: 화면 안의 비율(0~1) 둘씩, 크기 0~2. 이상하면 처음 자리
-  function ctl(c) { if (!c || typeof c !== 'object') return null; var r = { size: num(c.size, 0, 2, 1) }; ['pad', 'lens', 'book'].forEach(function (k) { var q = c[k]; if (Array.isArray(q) && q.length === 2 && q.every(function (v) { return typeof v === 'number' && v >= 0 && v <= 1; })) r[k] = [q[0], q[1]]; }); return r; }
+  function ctl(c) { if (!c || typeof c !== 'object') return null; var r = { size: num(c.size, 0, 2, 1) }; ['pad', 'lens', 'book', 'team'].forEach(function (k) { var q = c[k]; if (Array.isArray(q) && q.length === 2 && q.every(function (v) { return typeof v === 'number' && v >= 0 && v <= 1; })) r[k] = [q[0], q[1]]; }); return r; }
   function sanitize(raw) {
     var o; try { o = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { return { bad: true }; }
     if (!o || typeof o !== 'object' || Array.isArray(o)) return { bad: true };
@@ -2539,7 +2539,7 @@ var GW = (function () {
     // 부적(우리 귀신만): 켜지면 lit에 적어 화면에서 그 그림이 흔들림
     var lit = a.am === '강타' || (a.am === '배수' && a.hp <= a.maxHp / 2), thin = 1; if (b.am === '철벽') { k *= 1 - AM.wall / 100; lit = true; } if (b.sill && a.side !== b.side) { b.sill = 0; k *= 1 - AM.gate / 100; lit = true; } if (a.am === '비술' && (o.skill || o.two)) { k *= 1 + AM.art / 100; lit = true; } if (a.am === '파갑') { thin = 1 - AM.pierce / 100; lit = true; }
     if (o.basic && a.fear) { k *= 0.85; if (a.fear === 1) a.fear = 0; }
-    var d = RU.damage(atkOf(st, a), defOf(st, b) * (st.pen || 1) * thin, k, R.rndMin + (R.rndMax - R.rndMin) * RU.rnd(st)), e = say(st, { who: a.side, to: b.side, slot: b.slot, kind: o.kind || 'attack', hold: b.hold, rel: r > 1 ? 1 : r < 1 ? -1 : 0 }), h0 = b.hp; if (o.two) e.two = o.two === 1 ? a.el2 : o.two; if (o.k) e.k = o.k; if (lit) e.lit = 1;
+    var d = RU.damage(atkOf(st, a), defOf(st, b) * (st.pen || 1) * thin, k, R.rndMin + (R.rndMax - R.rndMin) * (st.fix === undefined ? RU.rnd(st) : st.fix)), e = say(st, { who: a.side, to: b.side, slot: b.slot, kind: o.kind || 'attack', hold: b.hold, rel: r > 1 ? 1 : r < 1 ? -1 : 0 }), h0 = b.hp; if (o.two) e.two = o.two === 1 ? a.el2 : o.two; if (o.k) e.k = o.k; if (lit) e.lit = 1;
     e.dmg = hurt(st, a, b, d, o.pierce); e.hp = b.hp; var real = st.real = Math.max(0, h0 - b.hp);
     if (a.am === '흡혼' && a.side !== b.side && real > 0) heal(st, a, a, real * AM.drain / 100, 1); if (b.am === '반격' && a.side !== b.side && !o.react && real > 0 && up(a)) { loss(st, b, a, RU.rhe(real * AM.back / 100), 'back'); st.ev[st.ev.length - 1].lit = 1; }   // 흡혼 · 반격은 준(받은) 만큼에서
     if (a.pid === 'F20' && !o.react && a.stack < a.p.max) a.stack++; if (b.pid === 'F20' && up(b) && b.stack < b.p.max) b.stack++;
@@ -2882,7 +2882,23 @@ var GW = (function () {
       if (st.pivot) { pivot(st, policy.pivot ? policy.pivot(st) : undefined); continue; } var k = current(st); if (!k) continue; act(st, k === 'us' ? policy(st) : null);
     } return st.over;
   }
-  var api = { brain: null, sendFoe: sendFoe, canSwapFoe: canSwapFoe, benchOf: benchOf, defOf: defOf, atkOf: atkOf, canKit: canKit, fit: fit, best: best, OPT: OPT, limit: limit, SKILL: SKILL, newFight: newFight, unit: unit, me: me, up: up, rate: rate, speed: speed, edge: edge, canSkill: canSkill, has2: has2, can2: can2, canCamera: canCamera, canSwap: canSwap, tied: tied, capturable: capturable, cuttable: cuttable, wantsCamera: wantsCamera, bench: bench, current: current, act: act, pivot: pivot, send: send, nextFoe: nextFoe, canFeed: canFeed, feed: feed, canItem: canItem, items: items, raise: raise, lap: lap, sick: sick, shoot: shoot, auto: auto };
+  // ── 미리 보기: 싸움을 통째로 베껴 그 기술을 정말 써 봄(가장 약하게 · 가장 세게). 진짜 싸움은 안 건드리고, 난수도 안 씀
+  function copy(o, m) { if (!o || typeof o !== 'object') return o; if (m.has(o)) return m.get(o); var c = Array.isArray(o) ? [] : {}; m.set(o, c); Object.keys(o).forEach(function (k) { c[k] = copy(o[k], m); }); return c; }
+  // slot 우리의 어느 귀신이 · k 기술(없으면 기본 공격). 돌려줌: { lo, hi 상대가 잃는 혼 · hits 맞은 번 수 · miss 막히거나 피함 · self 제가 잃는 혼 · heal 우리가 채운 혼 · sh 두른 보호막 · sick · curse [한 번에, 몇 번] · side 물러난 상대가 잃는 혼 · rel 상성 }
+  function forecast(st, slot, k) {
+    var one = function (fix) {
+      var c = copy(st, new Map()), u = c.us[slot], f = c.foe, i = -1, sh0 = u && c.us.map(function (x) { return x.shT >= c.turn ? x.sh : 0; }), o = { d: 0, hits: 0, miss: 0, self: 0, heal: 0, sh: 0, side: 0, rel: 0 }; if (!up(u) || !up(f)) return null;
+      c.fix = fix; c.snaps = 0; c.over = null; c.need = c.between = c.pivot = false; if (c.on !== slot) { Object.assign(me(c), small()); c.on = slot; Object.assign(u, small()); } u.stun = false; c.order = ['us', 'them']; c.moved = { us: false, them: true }; c.closed = true; c.ev = [];
+      if (k) { i = u.kit ? u.kit.findIndex(function (q) { return q.k === k; }) : -1; if (i < 0 || u.kit[i].gap === 'P') return null; u.kit[i].ready = c.turn; if (!canKit(c, u, i)) return null; }
+      var sick0 = f.sick, curse0 = f.curse; act(c, k ? { act: 'kit', i: i } : { act: 'attack' });
+      c.ev.forEach(function (e) { var hit = ['attack', 'skill', 'extra', 'counter'].indexOf(e.kind) >= 0; if (e.kind === 'miss' && e.to === 'them') o.miss++; else if (e.kind === 'heal' && e.to === 'us') o.heal += e.amt; else if (e.dmg !== undefined && e.to === 'us' && e.slot === slot && (hit || e.kind === 'back' || e.kind === 'self')) o.self += e.dmg; else if (hit && e.to === 'them') { if (e.slot === f.slot || !c.T) { o.d += e.dmg; o.hits++; o.rel = e.rel || o.rel; } else o.side += e.dmg; } });
+      c.us.forEach(function (x, j) { var v = x.shT >= c.turn ? x.sh : 0; if (v > sh0[j]) o.sh = Math.max(o.sh, v); }); if (f.sick > sick0) o.sick = [RU.rhe(f.sickV), f.sick]; if (f.curse > curse0) o.curse = [RU.rhe(f.curseV), f.curse]; return o;
+    }, a = one(0), b = one(1); if (!a || !b) return null; b.lo = Math.min(a.d, b.d); b.hi = Math.max(a.d, b.d); delete b.d; return b;
+  }
+  // 싸움 밖에서 재는 상대: 속성 없고 방어가 가운데(67종의 중앙값)인 허수아비. a = 우리 귀신(newFight의 us 한 칸)
+  var MID = (function () { var l = Object.keys(ST.ghosts).map(function (g) { return ST.ghosts[g].def; }).filter(function (d) { return d > 0; }).sort(function (x, y) { return x - y; }); return l[l.length >> 1]; })();
+  function dummy(a) { var st = newFight(1, [Object.assign({}, a, { hp: undefined })], 'SAP', { film: 0 }), f = st.foe; Object.assign(f, small(), { el: '', el2: '', pid: '', p: {}, def: MID, maxHp: 1e6, hp: 1e6, kit: null, sick: 0, curse: 0, ward: null }); me(st).hp = Math.round(me(st).maxHp * 0.7); return st; }
+  var api = { forecast: forecast, dummy: dummy, MID: MID, brain: null, sendFoe: sendFoe, canSwapFoe: canSwapFoe, benchOf: benchOf, defOf: defOf, atkOf: atkOf, canKit: canKit, fit: fit, best: best, OPT: OPT, limit: limit, SKILL: SKILL, newFight: newFight, unit: unit, me: me, up: up, rate: rate, speed: speed, edge: edge, canSkill: canSkill, has2: has2, can2: can2, canCamera: canCamera, canSwap: canSwap, tied: tied, capturable: capturable, cuttable: cuttable, wantsCamera: wantsCamera, bench: bench, current: current, act: act, pivot: pivot, send: send, nextFoe: nextFoe, canFeed: canFeed, feed: feed, canItem: canItem, items: items, raise: raise, lap: lap, sick: sick, shoot: shoot, auto: auto };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DUEL = api;
 })(this);
 
@@ -6138,7 +6154,7 @@ class BootScene extends Phaser.Scene {
     if (!this.warm) return; const k = this.warm++, N = GW.TEX_AT_ONCE, W = GW.W, H = GW.H, names = Object.keys(SPRITES), add = this.add; UI.clear(this);
     if (k <= N) for (let i = 0; i < k; i++) add.image(4 + i * 8, 8, names[i]).setDisplaySize(6, 6); else if (k === N + 1) { add.tileSprite(0, 0, 16, 16, names[0]); add.graphics().fillStyle(0xffffee, 1).fillRect(0, 20, 4, 4); } else if (k === N + 2) { const im = add.image(20, 20, names[0]).setDisplaySize(16, 16); im.enableFilters(); if (im.filters) im.filters.internal.addColorMatrix().colorMatrix.saturate(-0.5); }
     add.rectangle(0, 0, W, H, 0x07080d).setOrigin(0, 0); UI.text(this, null, W / 2, H * 0.46, '사진첩을 펴는 중…', { s: 14, f: 'l', c: '#8e8468', a: 'center' }); if (k <= N + 2) return; this.warm = 0; UI.clear(this); this.time.delayedCall(1, () => {
-      ['Map', 'Tower', 'Fight', 'Camera', 'Ui', 'Lid', 'Book', 'Card', 'Photo', 'Opening', 'Guide', 'Todo', 'Grow', 'Show', 'Shop', 'Settings', 'Who', 'Title'].forEach(k => { this.game.scene.start(k); this.game.scene.sleep(k); });
+      ['Map', 'Tower', 'Fight', 'Camera', 'Ui', 'Lid', 'Book', 'Card', 'Party', 'Skill', 'Photo', 'Opening', 'Guide', 'Todo', 'Grow', 'Show', 'Shop', 'Settings', 'Who', 'Title'].forEach(k => { this.game.scene.start(k); this.game.scene.sleep(k); });
       this.game.scene.stop('Boot'); GW.ready = true; GW.sc('Title').open();
     });
   }
@@ -7849,9 +7865,13 @@ class UiScene extends Phaser.Scene {
   static lay(W, H) {
     const o = GW.opt, c = o.ctl || {}, left = o.hand === 'left', z = TEX.size('렌즈_보통'), lw = Math.min(W * 0.23, 104), lh = lw * z[1] / z[0], s = UiScene.PAD[c.size === undefined ? 1 : c.size], bot = H - 14 - GW.sab;
     const L = { lens: { x: left ? 12 : W - 12 - lw, y: bot - lh, w: lw, h: lh } }; L.book = { x: L.lens.x + (lw - 58) / 2, y: L.lens.y - 70, w: 58, h: 58 }; if (o.walk === 'pad') L.pad = { x: left ? W - 12 - s : 12, y: bot - s, w: s, h: s };
-    const M = {}, ks = Object.keys(L); let own = false; ks.forEach(k => { const q = M[k] = Object.assign({}, L[k]); if (c[k]) { own = true; const r = UiScene.room(q, W, H); q.x = Math.round(r[0] + c[k][0] * r[2]); q.y = Math.round(r[1] + c[k][1] * r[3]); } });
-    if (own && ks.some((a, i) => ks.some((b, j) => j > i && UiScene.hit(M[a], M[b])))) { L.bad = true; return L; } return M;
+    L.team = { x: L.book.x + 3, y: L.book.y - 60, w: 52, h: 52 }; const M = {}, ks = Object.keys(L); let own = false; ks.forEach(k => { const q = M[k] = Object.assign({}, L[k]); if (c[k]) { own = true; const r = UiScene.room(q, W, H); q.x = Math.round(r[0] + c[k][0] * r[2]); q.y = Math.round(r[1] + c[k][1] * r[3]); } });
+    if (own && ks.some((a, i) => ks.some((b, j) => j > i && (c.team || (a !== 'team' && b !== 'team')) && UiScene.hit(M[a], M[b])))) { L.bad = true; return L; }
+    if (own && !c.team) { const b = M.book, q = M.team, r = UiScene.room(q, W, H), ok = [[b.x + 3, b.y - 60], [b.x + 3, b.y + 66], [b.x - 60, b.y + 3], [b.x + 66, b.y + 3]].filter(v => v[0] >= r[0] && v[0] <= r[0] + r[2] && v[1] >= r[1] && v[1] <= r[1] + r[3] && !['lens', 'book', 'pad'].some(k => M[k] && UiScene.hit({ x: v[0], y: v[1], w: 52, h: 52 }, M[k])))[0]; if (ok) { q.x = ok[0]; q.y = ok[1]; } }   // 사진첩만 옮겨 둔 사람: 함께 가는 귀신 단추는 옮긴 사진첩 곁으로
+    return M;
   }
+  // 함께 가는 귀신 단추: 먼저 나가는 귀신의 사진
+  static teamArt(sc, g) { const e = GW.s && BAG.party(GW.s)[0]; UI.rect(sc, g, 3, 3, 46, 46, 0x14102a); const im = e && UI.pic(sc, g, TEX.print(e, 46, 46, 0, 1), 3, 3, 46, 46); CardScene.prototype.nine.call(sc, g, '칸_액자', 0, 0, 52, 52, 26, 0.24); UI.rect(sc, g, 4, 34, 44, 14, 0x14102a, 0.85); const t = UI.text(sc, g, 26, 0, '내 귀신', { s: 10.5, f: 'b', c: '#f8e8c4', a: 'center' }); t.y = GW.px(t.y + 41 - t.ch / 2); return im; }
   // 방향키 그림: 네 칸과 화살표. on = 지금 누르고 있는 쪽
   static padArt(sc, g, s, on) {
     const c = s / 3, a = sc.add.graphics(); g.removeAll(true); g.add(a); [['up', 1, 0], ['down', 1, 2], ['left', 0, 1], ['right', 2, 1]].forEach(q => {
@@ -7884,6 +7904,7 @@ class UiScene extends Phaser.Scene {
       UI.zone(this, b, 'cam', lx, ly, lw, lh, () => WORLD.camUp(), { fx: () => UI.flash(this, lens) }); if (sp) { const x0 = lens.x; this.wob = this.tweens.add({ targets: lens, x: { from: x0 - 1.5, to: x0 + 1.5 }, duration: 130, yoyo: true, repeat: -1, repeatDelay: 420 }); if (sp.old) this.spotBubble(b, sp); }
       this.finder(b); this.band(b, 10 + pw + 8, W);
       UI.zone(this, b, 'book', bx, by, 58, 58, () => { WORLD.stop(); this.joyCancel(); GW.sc('Book').open('ghost', () => { this.refresh(); WORLD.save(); }); }, { fx: () => UI.flash(this, bk) });
+      if (S.party.length > 1) { const q = L.team, tg = UI.group(this, b, q.x, q.y); const ti = UiScene.teamArt(this, tg); UI.zone(this, b, 'team', q.x, q.y, q.w, q.h, () => { WORLD.stop(); this.joyCancel(); GW.sc('Party').open(() => { this.refresh(); WORLD.save(); }); }, { fx: () => UI.flash(this, ti) }); }
       if (n) { const ms = [350, 280, 200, 140][Math.min(4, n) - 1]; this.rattle = this.time.addEvent({ delay: ms / 2, loop: true, callback: () => { this.rk = !this.rk; bk.setPosition(bx + (this.rk ? 1 : -1), by + (this.rk ? -1 : 0)); } }); }   // 안 굳은 사진이 있으면 덜컹거림
       this.bub = UI.group(this, b).setVisible(false); const im = UI.pic(this, this.bub, '단추_말', -22, -44, 44, 44); this.bob = this.tweens.add({ targets: im, y: -47, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       UI.zone(this, this.bub, 'bubble', -22, -44, 44, 44, () => WORLD.lookAt());
@@ -8124,6 +8145,7 @@ class FightScene extends StageScene {
     });
     if (s.T && this.phase !== 'end') UI.text(this, g, 70, 13, '상대\n필름 ' + s.snaps, { s: 11, lh: 1.3, c: s.snaps ? '#f0b0a0' : '#8a8272', sh: 1 });
     if (s.holdBonus && !(this.snapG && this.snapG.scene)) UI.text(this, g, M.W / 2, 122, '다음 찰칵 순간 두 배', { s: 12, c: C.gold, a: 'center', sh: 1 });
+    if (this.infoG && this.infoG.scene) this.infoBtn(this.swapG);   // 상태가 붙어 이름표가 길어지면 기술 보기 단추도 다시 놓음
   }
   // 상대가 무엇을 할지 글로: 우리가 고르는 동안은 "다음 할퀴기 ▶ 삽살개", 움직이는 중에는 "할퀴기 ▶ 삽살개"(붉게). 제 몸에 쓰는 재주는 이름만
   plan() {
@@ -8156,13 +8178,15 @@ class FightScene extends StageScene {
   // 도망 · 도구 단추의 자리(고를 때). 상대 발치의 표가 비켜 갈 때도 같은 셈을 씀
   sideAt() { const M = this.M, it = DUEL.items(this.st), ry = M.H - M.band - GW.sab - 34 - 32 - 38, tw = Math.max(60, Math.ceil(UI.measure('도구 ' + it, 's', 13)) + 20), side = it && ry - 38 < M.oy + this.P.them.y * M.s + 2; return { it: it, ry: ry, tw: tw, x: M.W - 74 - (side ? tw + 6 : 0), y: ry - (it && !side ? 38 : 0) }; }
   runBtn(g, x, y) { UI.btn(this, g, 'flee', x, y, 60, 32, 'small', this.st.T ? '그만' : '도망', () => this.askFlee(), { s: 13, f: 's' }); }
+  // 기술 보기: 이름표와 부적 사이의 왼쪽. 자리가 없으면 이름표 오른쪽(교체 묶음 앞), 거기도 없으면 재주 줄의 '자세히'로만
+  infoBtn(g) { const M = this.M, us = this.rects.plates.us, w = 80, h = 32, th = Math.min(M.band - 12, (GW.W - 140) / 3 * 136 / 91), y = Math.round(M.H - 6 - GW.sab - th - 9 - h), low = us && us[3] > y - 2, x = low ? Math.round(us[2] + 6) : 12; this.infoAt = null; if (this.infoG && this.infoG.scene) this.infoG.destroy(); const c = this.infoG = UI.group(this, g); if (low && x + w > M.W - 84) return; this.infoAt = [x, low ? Math.round(us[1] + 2) : y, w, h]; UI.btn(this, c, 'info', x, this.infoAt[1], w, h, 'small', '기술 보기', () => this.openInfo(), { s: 13, f: 's' }); }
   askFlee() {
     if (!this.st || this.card || ['choose', 'pick', 'between'].indexOf(this.phase) < 0) return; const tw = !!this.st.T, tomb = this.st.waves.length > 1; Snd.paper();
     this.card = { title: tw ? '그만둘까요?' : '도망칠까요?', runs: [{ t: tw ? DATA.TXT.towerFlee : tomb ? (this.o.words ? this.o.words.flee : '무덤 밖으로 나가요. 다시 들어오면 처음부터 싸워요.\n담은 사진은 그대로예요.') : '싸움을 그만두고 지도로 돌아가요.\n사진은 잃지 않아요. ' + (this.o.mist ? '귀신은 안개 속으로 사라져요.' : '귀신은 그 자리에 남아요.'), s: 15, f: 'l' }], btns: [['flee-go', tw ? '그만둔다' : '도망친다', 1, () => { this.card = null; Snd.whoosh(); this.close(Object.assign(this.result(), { how: 'flee', cap: null })); }], ['flee-no', tw ? '계속 겨룬다' : '계속 싸운다', 0, () => { this.card = null; this.cardG.removeAll(true); }]] }; this.drawCard();
   }
   // 사진 묶음: 함께 온 귀신들의 사진을 부채처럼 겹친 단추 (오른쪽 가장자리, 부적 줄 바로 위)
   bundle(on) {
-    const g = this.swapG, M = this.M, b = DUEL.bench(this.st), n = b.length; g.removeAll(true); const A = this.sideAt(), ry = A.ry, it = A.it, tw = A.tw; if (on) this.runBtn(g, A.x, A.y); if (on && it) UI.btn(this, g, 'item', M.W - 14 - tw, ry, tw, 32, 'small', '도구 ' + it, () => this.openItem(), { s: 13, f: 's' }); if (this.st.us.length < 2) return; const x = M.W - 44, y = M.H - M.band - GW.sab - 34, act = on && n > 0, lin = Phaser.Textures.FilterMode.LINEAR, show = (n ? b : this.st.us.filter(u => u.slot !== this.st.on)).slice(0, 3);
+    const g = this.swapG, M = this.M, b = DUEL.bench(this.st), n = b.length; g.removeAll(true); const A = this.sideAt(), ry = A.ry, it = A.it, tw = A.tw; if (on) { this.runBtn(g, A.x, A.y); this.infoBtn(g); } if (on && it) UI.btn(this, g, 'item', M.W - 14 - tw, ry, tw, 32, 'small', '도구 ' + it, () => this.openItem(), { s: 13, f: 's' }); if (this.st.us.length < 2) return; const x = M.W - 44, y = M.H - M.band - GW.sab - 34, act = on && n > 0, lin = Phaser.Textures.FilterMode.LINEAR, show = (n ? b : this.st.us.filter(u => u.slot !== this.st.on)).slice(0, 3);
     const c = UI.group(this, g, x, y); show.slice().reverse().forEach((u, i, a) => { const q = UI.group(this, c, (i - (a.length - 1) / 2) * 9, 0).setAngle((i - (a.length - 1) / 2) * 13); UI.pic(this, q, TEX.print(this.entry(u.slot), 38, 48, 0), -19, -24, 38, 50).texture.setFilter(lin); });
     const tie = act ? DUEL.tied(this.st) : 0; UI.text(this, g, x, y + 24, tie ? '묶임 ' + tie : '교체 ' + n, { s: 11, c: tie ? '#f0a090' : UI.C.cream, a: 'center', sh: 1 }); if (!act || tie) c.setAlpha(0.45); if (act) UI.zone(this, g, 'swap', x - 36, y - 32, 72, 70, () => { if (this.phase !== 'choose') return; if (tie) { Snd.miss(); return this.tip('묶여서 못 바꿔요 · ' + tie + '라운드 뒤에 풀려요'); } this.phase = 'swap'; Snd.paper(); this.panel(); this.hud(true); this.tip('누구로 바꿀까요? (한 차례를 써요)'); });
   }
@@ -8189,6 +8213,7 @@ class FightScene extends StageScene {
     if (this.phase === 'item') this.itemRow(g, y - 42); if (this.phase === 'between' && !s.item && (s.yak > 0 || this.feeding)) UI.btn(this, g, 'feed', M.W - 10 - 84, y - 40, 84, 34, 'small', this.feeding ? '그만' : '약과 ' + s.yak, () => { this.feeding = !this.feeding; Snd.paper(); this.panel(); this.betweenTip(); }, { s: 13, f: 's' });
     if (this.phase === 'between' || this.phase === 'pick') this.runBtn(g, this.phase === 'between' && !s.item && (s.yak > 0 || this.feeding) ? M.W - 10 - 84 - 66 : M.W - 70, y - 39);
     if (this.phase === 'pivot') UI.btn(this, g, 'pivot-x', M.W - 10 - 72, y - 48, 72, 44, 'small', '그대로', () => { Snd.paper(); this.run('us', DUEL.pivot); }, { s: 14, f: 's' });
+    if (this.phase === 'swap' || this.phase === 'pick') { const us = this.rects.plates.us, low = us && us[3] > y - 42 && us[0] < 98, w2 = low ? 56 : 84; UI.btn(this, g, 'info', low ? M.W - 76 - w2 : 10, y - 40, w2, 34, 'small', low ? '기술' : '기술 보기', () => this.openInfo(), { s: 13, f: 's' }); }
     if (this.phase === 'swap') UI.btn(this, g, 'swap-x', M.W - 10 - 60, y - 40, 60, 34, 'small', '그만', () => { this.phase = 'choose'; this.panel(); this.hud(); }, { s: 13, f: 's' });
   }
   betweenTip() { const s = this.st; this.tip(this.feeding ? '누구에게 먹일까요? (혼 40%)' : '다음은 ' + DATA.GHOST[s.waves[s.wave + 1]].name + ' — 누구를 내보낼까요?'); }
@@ -8844,19 +8869,19 @@ class SettingsScene extends Phaser.Scene {
     const look = i => { if (n !== this.toneN || !this.isOpen) return; if (i === 3) { t.destroy(); t = UI.text(this, r, X, y, TONE.line(seen), o); return; } GW.game.renderer.snapshotPixel(Math.round((bx + 10 * i + 4) * GW.dpr), Math.round((y + 6) * GW.dpr), c => { seen.push((c.red + c.green + c.blue) / 700); this.time.delayedCall(20, () => look(i + 1)); }); }; this.time.delayedCall(350, () => look(0));
   }
   press(k) { if (k === 'save') { Snd.slot(); WORLD.save(); return this.relayout(); } if (k === 'move') return GW.moveBox(true); if (k === 'lic') return GW.license(true); if (k === 'ctl') { this.edit = true; this.note = ''; Snd.paper(); return this.relayout(); } this.flip(k.slice(4)); }
-  flip(k) { const o = GW.opt; if (k === 'hand') { o.hand = o.hand === 'left' ? 'right' : 'left'; if (o.ctl) ['pad', 'lens', 'book'].forEach(q => { if (o.ctl[q]) o.ctl[q][0] = 1 - o.ctl[q][0]; }); } else if (k === 'walk') o.walk = o.walk === 'pad' ? 'drag' : 'pad'; else if (k === 'music') { o.music = (o.music + 1) % 4; Music.level(o.music); } else if (k === 'fx') { o.fx = (o.fx + 1) % 4; Snd.level(o.fx); Snd.slot(); } else o[k] = !o[k]; GW.sc('Fight').optChanged(); this.relayout(); }
+  flip(k) { const o = GW.opt; if (k === 'hand') { o.hand = o.hand === 'left' ? 'right' : 'left'; if (o.ctl) ['pad', 'lens', 'book', 'team'].forEach(q => { if (o.ctl[q]) o.ctl[q][0] = 1 - o.ctl[q][0]; }); } else if (k === 'walk') o.walk = o.walk === 'pad' ? 'drag' : 'pad'; else if (k === 'music') { o.music = (o.music + 1) % 4; Music.level(o.music); } else if (k === 'fx') { o.fx = (o.fx + 1) % 4; Snd.level(o.fx); Snd.slot(); } else o[k] = !o[k]; GW.sc('Fight').optChanged(); this.relayout(); }
   // ── 단추 자리 바꾸기: 실제 크기 그대로 놓고 끌어서 옮김. 겹치게 놓으면 제자리로
   drawEdit() {
     if (this.sc) { this.sc.destroy(); this.sc = null; } this.dr = null; UI.clear(this); UI.cam(this); const W = GW.vw, H = GW.H, r = UI.group(this), o = GW.opt, c = o.ctl || {}; UI.shield(this, r, 0x07080d, 0.94); const g = UI.group(this, r, GW.vx, 0), t = UiScene.top(H), pad = o.walk === 'pad';
     UI.text(this, g, W / 2, 14, '단추 자리', { s: 20, f: 'b', a: 'center', c: UI.C.cream }); UI.text(this, g, W / 2, 42, this.note || (pad ? '끌어서 옮겨요' : '끌어서 옮겨요 · 방향키는 걷기를 바꾸면 나와요'), { s: 12, a: 'center', c: this.note ? '#f0c060' : '#b9b09c', maxW: W - 24 });
     const bs = (pad ? [['ctl-size', '크기 ' + ['작게', '보통', '크게'][c.size === undefined ? 1 : c.size], 'act', () => this.sizeUp()]] : []).concat([['ctl-reset', '처음 자리', 'act', () => { o.ctl = null; this.note = '처음 자리로 돌렸어요'; Snd.slot(); this.relayout(); }], ['ctl-done', '다 됐어요', 'main', () => { this.edit = false; Snd.paper(); this.relayout(); }]]), n = bs.length, bw = Math.min(150, (W - 24 - (n - 1) * 8) / n), x0 = (W - bw * n - 8 * (n - 1)) / 2; bs.forEach((q, i) => UI.btn(this, g, q[0], x0 + i * (bw + 8), 68, bw, 48, q[2], q[1], q[3], { s: 15 }));
     const d = this.add.graphics(); g.add(d); d.lineStyle(1, 0xd9b35e, 0.6); const dash = (x, y, w, h) => { for (let i = 0; i < w; i += 10) { d.lineBetween(x + i, y, x + Math.min(w, i + 5), y); d.lineBetween(x + i, y + h, x + Math.min(w, i + 5), y + h); } for (let i = 0; i < h; i += 10) { d.lineBetween(x, y + i, x, y + Math.min(h, i + 5)); d.lineBetween(x + w, y + i, x + w, y + Math.min(h, i + 5)); } }; dash(8, t, W - 16, H - 8 - GW.sab - t);
-    const L = this.lay = UiScene.lay(W, H); this.items = {}; ['lens', 'book', 'pad'].forEach(k => { const q = L[k]; if (!q) return; const m = this.items[k] = UI.group(this, g, q.x, q.y); if (k === 'pad') { const a = UI.group(this, m); UiScene.padArt(this, a, q.w); } else UI.pic(this, m, k === 'lens' ? '렌즈_보통' : '단추_사진첩', 0, 0, q.w, q.h); UI.zone(this, m, 'ctl-' + k, 0, 0, q.w, q.h, p => { if (this.dr) return; this.dr = { k: k, p: p, id: p.id, dx: p.x / GW.dpr - q.x, dy: p.y / GW.dpr - q.y, x: q.x, y: q.y }; m.setAlpha(0.75); }); });
+    const L = this.lay = UiScene.lay(W, H); this.items = {}; ['lens', 'book', 'team', 'pad'].forEach(k => { const q = L[k]; if (!q) return; const m = this.items[k] = UI.group(this, g, q.x, q.y); if (k === 'pad') { const a = UI.group(this, m); UiScene.padArt(this, a, q.w); } else if (k === 'team') UiScene.teamArt(this, m); else UI.pic(this, m, k === 'lens' ? '렌즈_보통' : '단추_사진첩', 0, 0, q.w, q.h); UI.zone(this, m, 'ctl-' + k, 0, 0, q.w, q.h, p => { if (this.dr) return; this.dr = { k: k, p: p, id: p.id, dx: p.x / GW.dpr - q.x, dy: p.y / GW.dpr - q.y, x: q.x, y: q.y }; m.setAlpha(0.75); }); });
   }
   dragMove(p) { const d = this.dr; if (!d || p.id !== d.id) return; const q = this.lay[d.k], r = UiScene.room(q, GW.vw, GW.H); d.x = GW.clamp(p.x / GW.dpr - d.dx, r[0], r[0] + r[2]); d.y = GW.clamp(p.y / GW.dpr - d.dy, r[1], r[1] + r[3]); d.on = true; this.items[d.k].setPosition(GW.px(d.x), GW.px(d.y)); }
   dragUp(p) {
-    const d = this.dr; if (!d || p.id !== d.id) return; this.dr = null; if (!d.on) return this.items[d.k].setAlpha(1); const L = this.lay, q = Object.assign({}, L[d.k], { x: d.x, y: d.y }), r = UiScene.room(q, GW.vw, GW.H);
-    if (Object.keys(this.items).some(k => k !== d.k && UiScene.hit(q, L[k]))) { this.note = '다른 단추와 겹쳐서 제자리로 돌렸어요'; Snd.miss(); } else { const c = GW.opt.ctl = L.bad ? { size: (GW.opt.ctl || {}).size } : GW.opt.ctl || {}; if (c.size === undefined) c.size = 1; c[d.k] = [(d.x - r[0]) / r[2], (d.y - r[1]) / r[3]]; this.note = ''; Snd.slot(); } this.relayout();
+    const d = this.dr; if (!d || p.id !== d.id) return; this.dr = null; if (!d.on) return this.items[d.k].setAlpha(1); const c0 = GW.opt.ctl || {}, L = this.lay, q = Object.assign({}, L[d.k], { x: d.x, y: d.y }), r = UiScene.room(q, GW.vw, GW.H);
+    if (Object.keys(this.items).some(k => k !== d.k && !(k === 'team' && !c0.team && !L.bad) && UiScene.hit(q, L[k]))) { this.note = '다른 단추와 겹쳐서 제자리로 돌렸어요'; Snd.miss(); } else { const c = GW.opt.ctl = L.bad ? { size: (GW.opt.ctl || {}).size } : GW.opt.ctl || {}; if (c.size === undefined) c.size = 1; c[d.k] = [(d.x - r[0]) / r[2], (d.y - r[1]) / r[3]]; this.note = ''; Snd.slot(); } this.relayout();
   }
   sizeUp() { const o = GW.opt, c = o.ctl = o.ctl || { size: 1 }; c.size = (c.size === undefined ? 2 : c.size + 1) % 3; this.note = ''; if (UiScene.lay(GW.vw, GW.H).bad) { o.ctl = { size: c.size }; this.note = '겹쳐서 처음 자리로 돌렸어요'; } Snd.slot(); this.relayout(); }
   shut() { this.edit = false; this.dr = null; if (this.sc) { this.sc.destroy(); this.sc = null; } UI.clear(this); GW.license(false); GW.moveBox(false); GW.closeScene(this); this.held.forEach(k => GW.game.scene.resume(k)); GW.pause('settings', false); if (GW.sc('Ui').isOpen) GW.sc('Ui').refresh(); WORLD.save(); if (this.onClose) this.onClose(); }
@@ -8914,10 +8939,10 @@ class CardScene extends Phaser.Scene {
   front(r, x0, X, y, cw, iw, g, e) {
     const q = STATS.ghosts[g], C = CardScene.C, s = GW.s, G = DATA.GHOST[g];
     if (q) {
-      const w = (iw - 18) / 4; [['체력', 'hp'], ['공격', 'atk'], ['방어', 'def'], ['속도', 'spd']].forEach((k, i) => { const x = X + i * (w + 6), v = String(e && k[1] === 'hp' ? BAG.max(e) : e && k[1] === 'atk' ? BAG.atk(e) : q[k[1]]), z = TEX.size('능력_' + k[0]), ih = 25, iww = ih * z[0] / z[1], vs = UI.fit(v, 'b', 17, w - iww - 15, 12), tw = UI.measure(v, 'b', vs), gx = x + (w - iww - 5 - tw) / 2; this.nine(r, '칸_능력', x, y, w, 42, 40, 0.3).bx = [0, w, 42, '능력 칸', { thin: 1 }]; UI.pic(this, r, '능력_' + k[0], gx, y + 8.5, iww, ih); const t = UI.text(this, r, gx + iww + 5, y, v, { s: vs, f: 'b', c: '#f8e8c4', maxW: w }); t.y = GW.px(t.y + (42 - t.ch) / 2); }); y += 48;
+      const w = (iw - 18) / 4; [['체력', 'hp'], ['공격', 'atk'], ['방어', 'def'], ['속도', 'spd']].forEach((k, i) => { const x = X + i * (w + 6), v = String(e && k[1] === 'hp' ? BAG.max(e) : e && k[1] === 'atk' ? BAG.atk(e) : q[k[1]]), z = TEX.size('능력_' + k[0]), ih = 25, iww = ih * z[0] / z[1], vs = UI.fit(v, 'b', 17, w - iww - (w < 70 ? 21 : 15), 10.5), tw = UI.measure(v, 'b', vs), gx = x + (w - iww - 5 - tw) / 2; this.nine(r, '칸_능력', x, y, w, 42, 40, 0.3).bx = [0, w, 42, '능력 칸', { thin: 1 }]; UI.pic(this, r, '능력_' + k[0], gx, y + 8.5, iww, ih); const t = UI.text(this, r, gx + iww + 5, y, v, { s: vs, f: 'b', c: '#f8e8c4', maxW: w }); t.y = GW.px(t.y + (42 - t.ch) / 2); }); y += 48;
       if (this.many(e)) { const h = UI.text(this, r, X + iw / 2, y - 1, '셋만 들고 가요 · 누르면 바뀌어요', { s: 12, a: 'center', c: C.head, maxW: iw }); void h; y += 17; } this.kitGrid(r, X, y, iw, g, e); y += CardScene.KITH + 6;
     } else { this.nine(r, '칸_능력', X, y, iw, 42, 40, 0.3).bx = [0, iw, 42, '능력 칸', { thin: 1 }]; const t = UI.text(this, r, X + iw / 2, y, '싸우지 않는 귀신', { s: 15, f: 'b', c: '#f8e8c4', a: 'center' }); t.y = GW.px(t.y + (42 - t.ch) / 2); y += 50; }
-    const L = this.mine(g, e), pad = q ? 32 : 0, t = UI.text(this, r, X + pad, y, '내가 가진 ' + G.name + ' ' + L.length + '마리', { s: 13.5, f: 'b', c: C.head }); t.y = GW.px(t.y + (24 - t.ch) / 2); this.plate(r, 'detail', X + iw - 74, y - 2, 74, 27, 0, '자세히', () => this.flip(), { s: 13, tall: 1 }); y += 29;
+    const L = this.mine(g, e), pad = q ? 32 : 0, t = UI.text(this, r, X + pad, y, (q ? '가진 것 ' : '내가 가진 ' + G.name + ' ') + L.length + '마리', { s: 13.5, f: 'b', c: C.head }); if (q) this.plate(r, 'skills', X + iw - 74 - 6 - 88, y - 2, 88, 27, 0, '기술 보기', () => SkillScene.show(g, e), { s: 13, tall: 1 }); t.y = GW.px(t.y + (24 - t.ch) / 2); this.plate(r, 'detail', X + iw - 74, y - 2, 74, 27, 0, '자세히', () => this.flip(), { s: 13, tall: 1 }); y += 29;
     const cw2 = 50, n = Math.floor((iw + 6) / (cw2 + 6)), show = L.length > n ? n - 1 : L.length; L.slice(0, show).forEach((m, i) => this.thumb(r, m, X + i * (cw2 + 6), y, cw2, e)); if (L.length > show) { const x = X + show * (cw2 + 6), a = UI.text(this, r, x + cw2 / 2, y, '외 ' + (L.length - show), { s: 13, a: 'center', c: C.text, maxW: cw2 }); a.y = GW.px(a.y + (cw2 - a.ch) / 2); UI.zone(this, r, 'rest', x, y, cw2, cw2, () => this.flip()); }
   }
   // 내가 가진 이 귀신들. 보고 있는 개체가 맨 앞
@@ -9007,9 +9032,10 @@ FightScene.prototype.kitMid = function (on) {
   return L.length === 1 ? ['skill', SK.name(L[0].q.k, u.id), W || SK.tag(L[0].q.k), on && ready.length > 0] : ['skill', '재주', W || (L.length === 3 ? '셋' : '둘') + ' 가운데 고름', on && ready.length > 0];
 };
 FightScene.prototype.openKit = function () {
-  if (this.duoG) return this.foldDuo(); const s = this.st, u = this.unit('us'), M = this.M, g = this.duoG = UI.group(this, this.panG), L = this.kitNow(), left = GW.opt.hand === 'left', th = Math.min(M.band - 12, (GW.W - 140) / 3 * 136 / 91), h = 50, gap = 6, all = L.length * h + (L.length - 1) * gap, w = Math.min(300, M.W - 20), x = left ? M.W - 10 - w : 10, y = Math.max(76, Math.min(M.H - 6 - GW.sab - th - 14, this.rects.plates.us[1] - 8) - all);   // 우리 이름표(남은 혼)를 안 가리게 그 위로
+  if (this.duoG) return this.foldDuo(); const s = this.st, u = this.unit('us'), M = this.M, g = this.duoG = UI.group(this, this.panG), L = this.kitNow(), left = GW.opt.hand === 'left', th = Math.min(M.band - 12, (GW.W - 140) / 3 * 136 / 91), h = 50, gap = 6, all = L.length * h + (L.length - 1) * gap, w = Math.min(300, M.W - 20), x = left ? M.W - 10 - w : 10, y = Math.max(120, Math.min(M.H - 6 - GW.sab - th - 14, this.rects.plates.us[1] - 8) - all);   // 우리 이름표(남은 혼)를 안 가리게 그 위로
   Snd.paper(); this.tgtG.setVisible(false); this.swapG.setVisible(false); UI.shield(this, g, 0x040508, 0.38, () => this.foldDuo());
-  L.forEach((z, i) => { const ok = DUEL.canKit(s, u, z.i), Y = y + i * (h + gap), c = SK.row(this, g, z.q.k, x, Y, w, h, { g: u.id, off: !ok, right: ok ? '' : SK.wait(s, z.q), name: 'pick-' + (z.i + 1), fn: ok ? () => this.useKit(z.i) : null }); c.y = 14; this.tweens.add({ targets: c, y: 0, duration: 130, ease: 'Quad.easeOut' }); }); this.duoRect = [x, y, w, all];
+  UI.btn(this, g, 'kit-info', this.rects.plates.them && this.rects.plates.them[3] > y - 44 && this.rects.plates.them[2] > x + w - 94 ? x : x + w - 92, y - 50, 92, 44, 'small', '자세히', () => this.openInfo(), { s: 14, f: 's' });
+  L.forEach((z, i) => { const ok = DUEL.canKit(s, u, z.i), Y = y + i * (h + gap), c = SK.row(this, g, z.q.k, x, Y, w, h, { g: u.id, off: !ok, right: ok ? SkillScene.short({ f: DUEL.forecast(s, u.slot, z.q.k) })[0].replace(/^-$/, '') : SK.wait(s, z.q), name: 'pick-' + (z.i + 1), fn: ok ? () => this.useKit(z.i) : null }); c.y = 14; this.tweens.add({ targets: c, y: 0, duration: 130, ease: 'Quad.easeOut' }); }); this.duoRect = [x, y, w, all];
 };
 FightScene.prototype.useKit = function (i) { if (this.phase === 'choose' && DUEL.canKit(this.st, this.unit('us'), i)) { this.foldDuo(); this.move({ act: 'kit', i: i }); } };
 
@@ -9066,6 +9092,109 @@ SK.advice = (o, st) => {
 };
 // ── 합성을 되묻는 화면의 단추: 넘겨 보지 않아도 늘 아래에 있음
 BookScene.prototype.askFoot = function (r, X, bot, iw) { const s = GW.s, F = this.fuse, w = (iw - 8) / 2, R = BAG.recipe(BAG.kindOf(s, F.a), BAG.kindOf(s, F.b)); UI.btn(this, r, 'fuse-yes', X, bot - 52, w, 50, 'main', '겹치기', () => this.fuseDo(R), { s: 15 }); UI.btn(this, r, 'fuse-no', X + w + 8, bot - 52, w, 50, 'act', '그만', () => { this.ask = null; this.relayout(); }, { s: 15 }); return 60; };
+
+// ── sc_info.js
+// 귀문록 엔진판 — 기술 보기: 위는 귀신 고르기와 그 귀신, 가운데는 기술 줄(이름 · 간격 · 피해), 아래는 고른 기술의 종류 · 위력 · 피해 · 글. 싸움 안팎이 같은 화면
+// 피해 숫자는 여기서 셈하지 않음: duel.js의 forecast가 싸움을 베껴 정말 써 본 값(가장 약할 때 ~ 가장 셀 때). 싸움 밖에서는 속성이 없고 방어가 가운데인 허수아비(DUEL.dummy)에게
+class SkillScene extends Phaser.Scene {
+  constructor() { super('Skill'); }
+  // o = { list: [{ g 종류, lv, e 개체(없을 수 있음), am, pic TEX.print에 넘길 것, slot 싸움의 자리 }], at 처음 볼 귀신, fight 싸움 장면(없으면 싸움 밖), use(k) 바로 쓰기 }
+  open(o, done) { this.o = o; this.done = done; this.at = o.at || 0; this.sel = 1; this.t = GW.now(); this.busy0 = GW.busy; GW.busy = true; Snd.paper(); GW.openScene(this); this.relayout(); }
+  wipe() { this.tweens.killAll(); if (this.sc) { this.sc.destroy(); this.sc = null; } UI.clear(this); }
+  shut(then) { if (!this.isOpen) return; this.wipe(); this.o = null; GW.closeScene(this); GW.busy = this.busy0; const d = this.done; this.done = null; if (then) then(); else if (d) d(); }
+  // 볼 기술: 기본 공격 + 싸움에서는 들고 온 것, 밖에서는 아는 것 모두(쉬는 것 · 아직 안 열린 것도)
+  static rows(o, p) {
+    const F = o.fight, atk = { k: '', name: FT.attack[p.g], note: '늘 쓸 수 있음', on: true };
+    if (F) { const st = F.st, u = st.us[p.slot], cur = p.slot === st.on; return [atk].concat((u.kit || []).map((q, i) => { const ready = st.turn >= q.ready, pas = q.gap === 'P'; return { k: q.k, i: i, name: SK.name(q.k, p.g), on: pas || ready, pas: pas, note: pas ? '늘 켜짐' : ready ? '쓸 수 있음' : SK.wait(st, q) }; })).map(q => Object.assign(q, { f: q.pas ? null : DUEL.forecast(st, p.slot, q.k), can: cur && !q.pas && q.on })); }
+    const L = SKILLS.know(p.e || { g: p.g, lv: p.lv }), on = p.e ? SKILLS.slots(p.e) : null, st = DUEL.dummy({ id: p.g, lv: p.lv, n: 1, am: p.am, kit: L.map(q => q.k) });
+    return [atk].concat(L.map(q => { const pas = SKILLS.passive(q.k), rest = on && q.open && on.indexOf(q.s) < 0; return { k: q.k, name: SK.name(q.k, p.g), pas: pas, on: q.open && !rest, note: !q.open ? 'Lv ' + q.at + '부터' : (rest ? '쉬는 중 · ' : '') + SK.gap(p.g, q.k) }; })).map(q => Object.assign(q, { f: q.pas ? null : DUEL.forecast(st, 0, q.k) }));
+  }
+  static num(f) { return f.lo === f.hi ? String(f.hi) : f.lo + '~' + f.hi; }
+  // 줄 오른쪽의 큰 글: 피해, 없으면 채우는 혼이나 보호막
+  static short(q) { const f = q.f; return q.pas ? ['', ''] : !f ? ['-', ''] : f.hi > 0 ? [SkillScene.num(f), '피해'] : f.miss ? ['0', '막힘'] : f.heal ? ['+' + f.heal, '혼 채움'] : f.sh ? [String(f.sh), '보호막'] : ['-', '']; }
+  // 위력: 기술에 적힌 %(때리지 않으면 빈 글)
+  static power(k) { if (!k) return '공격력의 100%'; if (!SKILLS.isOwn(k)) { const s = SKILLS.S[k]; return '공격력의 ' + s.m + '%' + (s.hits > 1 ? '로 ' + s.hits + '번' : ''); } const g = SK.gid(k), p = STATS.ghosts[g].p, two = g === 'N13' || g === 'F04', m = p.m || p.r; return SKILLS.passive(k) && !p.m || !m ? '' : (g === 'B06' ? '가장 센 우리 편의 ' : '공격력의 ') + m + '%' + (two ? '로 2번' : ''); }
+  static kind(k) { return !k ? '기본 공격' : SKILLS.isOwn(k) ? '고유 기술 · ' + { 공: '공격', 방: '방어', 제: '제어', 지: '지원' }[STATS.ghosts[SK.gid(k)].role] : SKILLS.S[k].el ? '속성 기술 · ' + SKILLS.S[k].el : SKILLS.S[k].kind; }
+  // 아래 표의 줄들: [이름, 값, 색]
+  static table(o, p, q) {
+    const f = q.f, F = o.fight, foe = F && F.st.foe, L = [['종류', SkillScene.kind(q.k)]], pw = SkillScene.power(q.k); if (pw) L.push(['위력', pw]);
+    if (f) {
+      if (f.hi > 0) { const pc = n => Math.min(100, Math.round(n / foe.hp * 100)); L.push(['피해', SkillScene.num(f) + (f.hits > 1 ? ' (' + f.hits + '번 더해서)' : '') + (F ? f.lo >= foe.hp ? ' · 쓰러뜨릴 수 있음' : ' · 남은 혼의 ' + (pc(f.lo) === pc(f.hi) ? pc(f.hi) : pc(f.lo) + '~' + pc(f.hi)) + '%' : ''), '#ffd97a']); } else if (f.miss) L.push(['피해', '이번에는 막히거나 빗나가요', '#ffb09c']);
+      if (F && f.hi > 0 && f.rel) L.push(['상성', f.rel > 0 ? '잘 통함 · 피해 ' + STATS.el.up + '배' : '덜 통함 · 피해 ' + STATS.el.down + '배', f.rel > 0 ? '#ffd97a' : '#ffb09c']);
+      if (f.side) L.push(['물러난 상대', '모두 더해 ' + f.side]); if (f.sick) L.push(['역병', '한 번에 ' + f.sick[0] + ' · ' + f.sick[1] + '번']); if (f.curse) L.push(['저주', '한 번에 ' + f.curse[0] + ' · ' + f.curse[1] + '번']);
+      if (f.heal) L.push(['혼 채움', '+' + f.heal, '#bfe3a0']); if (f.sh) L.push(['보호막', String(f.sh), '#bfe3a0']); if (f.self) L.push(['제가 다침', '-' + f.self, '#ffb09c']);
+    }
+    if (q.k) L.push(['다시 쓰기', SK.gap(p.g, q.k)]); return L;
+  }
+  relayout() { UI.stash(this); this.lay(); UI.flush(this); }
+  lay() {
+    const pos = this.keep && this.sc ? this.sc.pos : 0; this.keep = false; this.wipe(); UI.cam(this); const o = this.o, W = GW.W, H = GW.H, r = UI.group(this), cw = Math.min(W, 430), ch = Math.min(H, 760), x0 = (W - cw) / 2, y0 = (H - ch) / 2, X = x0 + 18, iw = cw - 36, C = CardScene.C, p = o.list[this.at], G = DATA.GHOST[p.g], q0 = STATS.ghosts[p.g], F = o.fight, low = H < 660, big = ch >= 730;
+    UI.shield(this, r, 0x040508, 0.62, () => { if (GW.now() - this.t > 0.25) this.shut(); }); this.cardRect = [x0, y0, cw, ch]; UI.zone(this, r, '#paper', x0, y0, cw, ch, () => {}); UI.rect(this, r, x0 + 6, y0 + 20, cw - 12, ch - 40, 0x14102a); this.lacquer(r, x0 + 3, y0 + 2, cw - 6, ch - 4);
+    { const t = UI.text(this, r, x0 + cw / 2, 0, '기술 보기', { s: 22, f: 'b', c: '#f8e8c4', a: 'center', sh: 1 }); t.y = GW.px(t.y + y0 + 33 - t.ch / 2); } const cb = UI.group(this, r, x0 + cw - 56, y0 + 4); UI.pic(this, cb, '단추_닫기', 6, 6, 40, 40); UI.zone(this, cb, 'info-x', 0, 0, 54, 54, () => this.shut());
+    let y = y0 + 60;
+    // 함께 가는 귀신들: 누르면 그 귀신의 기술
+    if (o.list.length > 1) { const n = o.list.length, g = 6, w = Math.min(low ? 46 : 54, (iw - (n - 1) * g) / n), sx = X + (iw - n * w - (n - 1) * g) / 2; o.list.forEach((v, i) => { const c = UI.group(this, r, sx + i * (w + g), y), on = i === this.at, dead = F ? F.st.us[v.slot].hp <= 0 : v.e && v.e.hp <= 0; UI.pic(this, c, TEX.print(v.pic, w - 4, w - 4, 0, 1), 2, 2, w - 4, w - 4); this.nine(c, '칸_액자', 0, 0, w, w, 26, 0.22); if (on) UI.box(this, c, -1, -1, w + 2, w + 2, { r: 3, border: '#ffd97a', bw: 2.5 }); if (dead) UI.rect(this, c, 3, 3, w - 6, w - 6, 0x1a120c, 0.6); if (!on) UI.zone(this, c, 'who-' + i, -g / 2, -2, w + g, Math.max(44, w + 4), () => { this.at = i; this.sel = 1; Snd.paper(); this.relayout(); }); }); y += w + 8; }
+    // 고른 귀신: 대표 그림 · 이름 · 능력
+    { const ah = low ? 56 : big ? 98 : 84, aw = ah, tx = X + aw + 12, tw = iw - aw - 12, g = UI.group(this, r); UI.pic(this, g, TEX.print(p.pic, aw, ah, 0, 1), X, y, aw, ah); this.nine(UI.group(this, r), '칸_액자', X - 2, y - 2, aw + 4, ah + 4, 26, 0.26);
+      const u = F ? F.st.us[p.slot] : null, hp = u ? u.hp : p.e ? p.e.hp : 0, mx = u ? u.maxHp : BAG.max({ g: p.g, lv: p.lv, am: p.am }), at = u ? u.atk : p.e ? BAG.atk(p.e) : q0.atk, ns = UI.fit(G.name, 'b', 20, tw - 90, 13), t = UI.text(this, r, tx, y, G.name, { s: ns, f: 'b', c: '#f8e8c4' }); UI.pic(this, r, '칸_동전', tx + t.cw + 6, y, 24, 24); { const e = UI.text(this, r, tx + t.cw + 18, 0, q0.el, { s: 12.5, f: 'b', c: '#f8e8c4', a: 'center' }); e.y = GW.px(e.y + y + 12 - e.ch / 2); } UI.text(this, r, tx + t.cw + 36, y + 4, 'Lv ' + p.lv, { s: 14, f: 'b', c: C.head });
+      let yy = y + (low ? 25 : 31); const st = '공격 ' + at + ' · 방어 ' + q0.def + ' · 속도 ' + (u ? u.spd : q0.spd); UI.text(this, r, tx, yy, st, { s: UI.fit(st, 's', 13, tw, 10), c: C.text, maxW: tw }); yy += low ? 17 : 21; if (u || p.e) { const h = '혼 ' + hp + '/' + mx, hw = UI.measure(h, 's', 12); UI.text(this, r, tx, yy, h, { s: 12, c: C.text }); hpBar(this, r, tx + hw + 8, yy + 5, tw - hw - 8, hp, mx); } else UI.text(this, r, tx, yy, '혼 ' + mx, { s: 12, c: C.text }); y += ah + (low ? 6 : 10); }
+    const cur = !F || p.slot === F.st.on, foe = F && F.st.foe, say = F ? '상대 ' + foe.name + '(' + foe.el + ')에게 ' + (cur ? '지금 쓰면' : '나가서 쓰면') : '속성이 없고 방어가 ' + DUEL.MID + '인 상대에게 쓰면'; UI.text(this, r, X + iw / 2, y, say, { s: UI.fit(say, 's', 12.5, iw, 10), c: C.head, a: 'center', maxW: iw }); y += 19;
+    // 기술 줄: 고른 것만 금빛 테, 나머지는 점선
+    const L = this.L = SkillScene.rows(o, p); this.sel = Math.min(this.sel, L.length - 1); const rh = low ? 44 : big ? 49 : 46; L.forEach((q, i) => {
+      const g = UI.group(this, r, X, y), on = i === this.sel, R = SkillScene.short(q), rw = R[0] ? Math.max(UI.measure(R[0], 'b', 17), UI.measure(R[1], 's', 11)) + 8 : 0, tw = iw - 48 - rw - 10; UI.box(this, g, 0, 0, iw, rh, on ? { r: 8, border: '#ffd97a', bw: 2.5 } : { r: 8, border: '#8a7448', bw: 1.2, dash: 1 }); const c = UI.group(this, g); if (q.k) SK.badge(this, c, q.k, 9, (rh - 30) / 2, 30); else { UI.box(this, c, 10, (rh - 28) / 2, 28, 28, { r: 14, fill: '#2b2348', border: '#c99a4a', bw: 1.5 }); const t = UI.text(this, c, 24, 0, FT.seal.attack, { s: 15, f: 'k', a: 'center', c: '#f6dfa8', lh: 1 }); t.y = GW.px(t.y + (rh - t.ch) / 2); }
+      UI.text(this, c, 48, 5, q.name, { s: UI.fit(q.name, 'b', 16, tw, 11), f: 'b', c: '#f8e8c4', maxW: tw }); UI.text(this, c, 48, rh - 19, q.note, { s: 12, c: C.text, maxW: tw }); if (R[0]) { UI.text(this, c, iw - 10, 4, R[0], { s: 17, f: 'b', a: 'right', c: '#ffd97a' }); if (R[1]) UI.text(this, c, iw - 10, rh - 18, R[1], { s: 11, a: 'right', c: C.text }); }
+      if (!q.on) c.setAlpha(0.55); UI.zone(this, g, 'info-' + i, 0, 0, iw, rh, () => { if (this.sel === i) return; this.sel = i; Snd.slot(); this.relayout(); }); y += rh + 4;
+    });
+    // 고른 기술의 표와 글. 자리가 모자라면 끌어 넘김
+    const q = L[this.sel], foot = 58 + GW.sab, bot = y0 + ch - foot, S = this.sc = UI.scroller(this, X, 0, iw + 6, 100), bw = iw - 6, lw = 74; y += 4; S.place(y, Math.max(40, bot - y - 6)); let yy = 0;
+    SkillScene.table(o, p, q).forEach(v => { UI.text(this, S.root, 4, yy, v[0], { s: 13, c: C.acc, maxW: lw - 6 }); yy += Math.max(20, UI.text(this, S.root, lw, yy, v[1], { s: 13, f: 'b', w: bw - lw, lh: 1.35, c: v[2] || '#f8e8c4' }).ch + 2); }); yy += 3; { const g = this.add.graphics(); S.root.add(g); g.lineStyle(1.2, 0x8a7448, 1); for (let a = 2; a < bw - 4; a += 9) g.lineBetween(a, yy, a + 5, yy); } yy += 6; yy += UI.text(this, S.root, 4, yy, q.k ? SK.long(q.k) : '차례마다 쓸 수 있는 보통 공격.', { s: 13.5, w: bw - 6, lh: 1.45, c: C.text }).ch + 6; S.done(yy); S.to(pos);
+    if (S.max > 4) { const a = UI.group(this, null, X + iw / 2 - 52, bot - 5); a.setDepth(60); a.add(this.add.graphics().fillStyle(0xf0c060, 1).fillTriangle(0, 1, 12, 1, 6, 8)); UI.text(this, a, 18, -4, '아래로 더 있어요', { s: 11.5, c: '#f0c060' }); S.onScroll = () => { if (a.scene) a.setVisible(S.pos < S.max - 4); }; }
+    const by = y0 + ch - 54 - GW.sab, use = F && o.use && q.can && F.phase === 'choose'; if (use) { this.plate(r, 'info-use', X, by, (iw - 6) / 2, 44, 1, '쓰기', () => { const u = o.use; this.shut(() => u(q)); }, { s: 15 }); this.plate(r, 'info-close', X + (iw + 6) / 2, by, (iw - 6) / 2, 44, 0, '닫기', () => this.shut(), { s: 15 }); } else this.plate(r, 'info-close', X + iw / 4, by, iw / 2, 44, 0, '닫기', () => this.shut(), { s: 15 });
+  }
+}
+['nine', 'plate', 'lacquer'].forEach(k => { SkillScene.prototype[k] = CardScene.prototype[k]; });
+// 싸움에서 열기: 함께 온 귀신들. 지금 나와 있는 귀신부터
+FightScene.prototype.openInfo = function () {
+  if (['choose', 'swap', 'pick', 'pivot'].indexOf(this.phase) < 0 || this.card) return; const s = this.st; this.foldDuo();
+  GW.sc('Skill').open({ fight: this, at: s.on, list: s.us.map((u, i) => ({ g: u.id, lv: u.lv, e: null, am: u.am, slot: i, pic: this.entry(i) })), use: q => { if (this.phase !== 'choose') return; if (!q.k) this.move({ act: 'attack' }); else this.useKit(q.i); } });
+};
+// 싸움 밖(귀신 창)에서 열기: 보던 귀신 + 함께 가는 귀신들
+SkillScene.show = (g, e) => {
+  const s = GW.s, one = v => ({ g: v.g, lv: v.lv || 1, e: v, am: v.am, pic: v }), P = BAG.party(s).filter(v => STATS.ghosts[v.g]), i = e ? P.indexOf(e) : -1, L = P.map(one); if (i < 0) L.unshift(e ? one(e) : { g: g, lv: 1, e: null, pic: { g: g, id: g, lv: 1 } }); GW.sc('Skill').open({ list: L.slice(0, 6), at: Math.max(0, i) });
+};
+
+// ── sc_party.js
+// 귀문록 엔진판 — 함께 가는 귀신: 지도에서 바로 여는 한 장. 두 줄 × 세 칸에 그림 · 이름 · 속성 · 레벨 · 혼 · 공격 · 들고 가는 기술 셋과 피해. 누르면 기술 보기(SkillScene)
+// 차례를 바꾸거나 부적을 붙이는 일은 사진첩(BookScene)에서. 여기는 보여 주기만 하고 저장을 바꾸지 않음
+class PartyScene extends Phaser.Scene {
+  constructor() { super('Party'); }
+  open(done) { this.done = done; this.t = GW.now(); GW.busy = true; Snd.paper(); GW.openScene(this); this.relayout(); }
+  shut(then) { if (!this.isOpen) return; UI.clear(this); GW.closeScene(this); GW.busy = false; const d = this.done; this.done = null; if (d) d(); if (then) then(d); }
+  // 들고 가는 기술 셋: [이름, 큰 글, 색]. 피해는 가장 약할 때와 셀 때의 가운데
+  static kit(e) {
+    return SkillScene.rows({}, { g: e.g, lv: e.lv || 1, e: e, am: e.am }).filter(q => q.k && q.on).slice(0, 3).map(q => { const f = q.f; return q.pas ? [q.name, '늘 켜짐', '#cdbb93'] : f && f.hi > 0 ? [q.name, String(Math.round((f.lo + f.hi) / 2)), '#ffd97a'] : f && f.heal ? [q.name, '+' + f.heal, '#bfe3a0'] : f && f.sh ? [q.name, '막 ' + f.sh, '#bfe3a0'] : [q.name, '도움', '#cdbb93']; });
+  }
+  relayout() { UI.stash(this); this.lay(); UI.flush(this); }
+  lay() {
+    UI.clear(this); UI.cam(this); const W = GW.W, H = GW.H, r = UI.group(this), cw = Math.min(W, 430), ch = Math.min(H, 760), x0 = (W - cw) / 2, y0 = (H - ch) / 2, X = x0 + 16, iw = cw - 32, C = CardScene.C, P = BAG.party(GW.s).filter(e => STATS.ghosts[e.g]);
+    UI.shield(this, r, 0x040508, 0.62, () => { if (GW.now() - this.t > 0.25) this.shut(); }); UI.zone(this, r, '#paper', x0, y0, cw, ch, () => {}); UI.rect(this, r, x0 + 6, y0 + 20, cw - 12, ch - 40, 0x14102a); this.lacquer(r, x0 + 3, y0 + 2, cw - 6, ch - 4);
+    { const t = UI.text(this, r, x0 + cw / 2, 0, '내 귀신', { s: 22, f: 'b', c: '#f8e8c4', a: 'center', sh: 1 }); t.y = GW.px(t.y + y0 + 33 - t.ch / 2); } const cb = UI.group(this, r, x0 + cw - 56, y0 + 4); UI.pic(this, cb, '단추_닫기', 6, 6, 40, 40); UI.zone(this, cb, 'party-x', 0, 0, 54, 54, () => this.shut());
+    const g = 7, top = y0 + 60, by = y0 + ch - 54 - GW.sab, w = (iw - g) / 2, h = Math.min(212, Math.floor((by - 8 - top - g * 2) / 3));
+    for (let i = 0; i < 6; i++) { const c = UI.group(this, r, X + i % 2 * (w + g), top + Math.floor(i / 2) * (h + g)); if (i === 5) this.how(c, w, h); else this.one(c, P[i], i, w, h); }
+    this.plate(r, 'party-book', X, by, (iw - 6) / 2, 44, 0, '사진첩', () => this.shut(d => GW.sc('Book').open('ghost', d)), { s: 15 }); this.plate(r, 'party-close', X + (iw + 6) / 2, by, (iw - 6) / 2, 44, 0, '닫기', () => this.shut(), { s: 15 });
+  }
+  how(c, w, h) { const t = UI.text(this, c, 10, 0, '숫자는 보통 때 주는 피해예요. 속성이 없는 상대에게 썼을 때예요.\n귀신을 누르면 기술을 자세히 봐요.', { s: h < 150 ? 11.5 : 13, w: w - 20, lh: 1.45, c: CardScene.C.text }); t.y = GW.px(t.y + Math.max(4, (h - t.ch) / 2)); }
+  one(c, e, i, w, h) {
+    const C = CardScene.C; UI.box(this, c, 0, 0, w, h, e && !i ? { r: 8, border: '#ffd97a', bw: 2.5 } : { r: 8, border: '#8a7448', bw: 1.2, dash: 1 }); if (!e) { const t = UI.text(this, c, w / 2, 0, '빈 자리', { s: 13, a: 'center', c: '#8a7f98' }); t.y = GW.px(t.y + (h - t.ch) / 2); return; }
+    const low = h < 165, q = STATS.ghosts[e.g], ps = low ? 42 : 62, tx = 8 + ps + 8, tw = w - tx - 7, nm = DATA.GHOST[e.g].name, mx = BAG.max(e), dead = e.hp <= 0; UI.pic(this, c, TEX.print(e, ps, ps, 0, 1), 8, 8, ps, ps); this.nine(c, '칸_액자', 6, 6, ps + 4, ps + 4, 26, 0.22); if (dead) UI.rect(this, c, 8, 8, ps, ps, 0x1a120c, 0.6);
+    UI.text(this, c, tx, low ? 7 : 10, nm, { s: UI.fit(nm, 'b', 17, tw, 10), f: 'b', c: '#f8e8c4', maxW: tw }); const cy = low ? 28 : 34; UI.pic(this, c, '칸_동전', tx - 1, cy, 22, 22); { const t = UI.text(this, c, tx + 10, 0, q.el, { s: 11.5, f: 'b', c: '#f8e8c4', a: 'center' }); t.y = GW.px(t.y + cy + 11 - t.ch / 2); } UI.text(this, c, tx + 25, cy + 3, 'Lv ' + (e.lv || 1), { s: 14, f: 'b', c: C.head });
+    if (!low) UI.text(this, c, tx, 58, dead ? '쓰러짐' : i ? i + 1 + '번째' : '먼저 나감', { s: 11, c: dead ? '#ffb09c' : i ? C.text : '#ffd97a', maxW: tw });
+    let y = 8 + ps + (low ? 5 : 9); hpBar(this, c, 8, y, w - 16, e.hp, mx); y += low ? 8 : 10; const hp = e.hp + '/' + mx, at = '공격 ' + BAG.atk(e), s = Math.min(12, UI.fit(at + '  ' + hp, 's', 12, w - 18, 9.5)); UI.text(this, c, 8, y, at, { s: s, c: C.text }); UI.text(this, c, w - 8, y, hp, { s: s, c: C.text, a: 'right' }); y += low ? 16 : 20;
+    { const a = this.add.graphics(); c.add(a); a.lineStyle(1, 0x8a7448, 0.9); for (let k = 8; k < w - 10; k += 8) a.lineBetween(k, y, k + 4, y); } y += low ? 2 : 5; const L = PartyScene.kit(e), lh = Math.min(26, (h - 5 - y) / 3); L.forEach((v, k) => { const vw = UI.measure(v[1], 'b', 13), nw = w - 22 - vw, yy = y + k * lh, a = UI.text(this, c, 8, 0, v[0], { s: UI.fit(v[0], 's', 13, nw, 9.5), c: '#f8e8c4', maxW: nw }), b = UI.text(this, c, w - 8, 0, v[1], { s: 13, f: 'b', c: v[2], a: 'right' }); a.y = GW.px(a.y + yy + (lh - a.ch) / 2); b.y = GW.px(b.y + yy + (lh - b.ch) / 2); });
+    UI.zone(this, c, 'mate-' + i, 0, 0, w, h, () => SkillScene.show(e.g, e));
+  }
+}
+['nine', 'plate', 'lacquer'].forEach(k => { PartyScene.prototype[k] = CardScene.prototype[k]; });
 
 // ── sc_show.js
 // 귀문록 엔진판 — 담는 순간: 어둠 속에서 눈빛(빛나는 곳)이 먼저, 그다음 대표 그림 전체가 떠오르고, 이름과 등급 도장이 쿵 찍힘. 등급이 높을수록 빛과 먼지가 많음
@@ -9574,7 +9703,7 @@ var PACK = (function () {
       type: Phaser.WEBGL, maxTextures: GW.TEX_AT_ONCE, parent: 'game', backgroundColor: '#07080d', pixelArt: true, banner: false, disableContextMenu: true, autoFocus: false,
       loader: { imageLoadType: 'HTMLImageElement' }, input: { activePointers: 3 },
       scale: { mode: Phaser.Scale.NONE, width: Math.round(GW.W * GW.dpr), height: Math.round(GW.H * GW.dpr), zoom: 1 / GW.dpr },
-      scene: [BootScene, TitleScene, MapScene, TowerScene, FightScene, CameraScene, UiScene, LidScene, BookScene, CardScene, PhotoScene, OpeningScene, GuideScene, TodoScene, GrowScene, ShowScene, ShopScene, SettingsScene, WhoScene]
+      scene: [BootScene, TitleScene, MapScene, TowerScene, FightScene, CameraScene, UiScene, LidScene, BookScene, CardScene, PartyScene, SkillScene, PhotoScene, OpeningScene, GuideScene, TodoScene, GrowScene, ShowScene, ShopScene, SettingsScene, WhoScene]
     });
     Music.watch(GW.game); PACK.start();
   } catch (e) { GW.err(e); document.getElementById('nogl').style.display = 'flex'; } });   // WebGL이 없는 기기: 그림판을 못 켜니 HTML 글로 알림
